@@ -86,7 +86,7 @@ async function load(){
  for(const r of RANGERS){await Promise.all([loadAtlas(r.id,4,4,74),loadPortrait(r.id)]);$('loadProgress').textContent=++count+'/'+total;}
  await loadAtlas('bacteria',4,3,48);$('loadProgress').textContent=++count+'/'+total;
  for(const [family,info] of Object.entries(FAMILY)){if(family==='bacteria')continue;if(ASSETS[family+'-sheet'])await loadAtlas(family,4,3,info.height);else atlases[family]=atlases.bacteria.map(c=>filtered(c,info.placeholder));}
- await loadAtlas('phage',4,2,104);for(const name of ['environment','archive','membranes'])environments[name]=await readImage(ASSETS[name]);
+ await loadAtlas('phage',4,2,104);if(ASSETS['phagefib-sheet'])await loadAtlas('phagefib',4,2,104);for(const name of ['environment','archive','membranes'])environments[name]=await readImage(ASSETS[name]);
  environment=environments.environment;
  $('loading').hidden=true;$('student').value=profile.name;buildRoster();selectRanger(selected);save();if(introSeen()||/nointro/.test(location.search))showTitle();else showIntroGate();last=performance.now();requestAnimationFrame(tick);
 }

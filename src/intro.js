@@ -95,11 +95,11 @@ function sceneColony(t){const g=ictx;
   if(i%2===0&&t<10)ispr('miniphage',4+Math.floor(t*4+i)%2,bx+8,by-40,.6,-1);}
  // the one that was born different
  const rise=ease(seg(t,5.6,9)),px=500,py=lerp(420,250,rise);
- if(t>5.6){g.save();g.shadowColor='#c23cff';g.shadowBlur=18;ispr('phage',t<12?0:2,px,py,1.3,1);g.restore();
-  // the mutated tail fibres glitch with green light
-  if(t>10){const k=Math.floor(t*14)%3;g.save();g.globalCompositeOperation='lighter';g.strokeStyle=['#b6ff4f','#ff4fd8','#4ff0ff'][k];g.lineWidth=2;
-   for(let i=0;i<4;i++){const a=-1.9+i*.42+Math.sin(t*9+i)*.08;g.beginPath();g.moveTo(px+((i%2)?14:-14),py-58);g.quadraticCurveTo(px+Math.cos(a)*60,py-40+Math.sin(a)*20,px+Math.cos(a)*44+(k-1)*3,py+4);g.stroke();}
-   g.restore();if(Math.random()<.25)ipart(px+(Math.random()-.5)*60,py-40+Math.random()*40,0,-30,.4,'#b6ff4f',2);}}
+ if(t>5.6){g.save();g.shadowColor='#c23cff';g.shadowBlur=18;const pf=t<12?0:2;ispr('phage',pf,px,py,1.3,1);g.restore();
+  // the mutated tail fibres glitch with green light: his own fibres light up (they pass behind his legs, so the glow does too)
+  if(t>10){const k=Math.floor(t*14)%3,col=['#b6ff4f','#ff4fd8','#4ff0ff'][k],on=seg(t,10,10.4);g.save();g.globalAlpha=on;g.globalCompositeOperation='lighter';
+   g.shadowColor=col;g.shadowBlur=10;ispr('phagefib',pf,px+(k-1),py,1.3,1,{tint:col});g.shadowBlur=0;ispr('phagefib',pf,px,py,1.3,1,{tint:'#ffffff',alpha:.3*on});
+   g.restore();if(Math.random()<.25)ipart(px+(Math.random()<.5?-1:1)*(22+Math.random()*30),py-50+Math.random()*40,0,-30,.4,'#b6ff4f',2);}}
  if(t>12.5){g.save();g.globalAlpha=seg(t,12.5,13.5)*(.5+.5*Math.sin(t*10));g.font='8px "Press Start 2P", monospace';g.fillStyle='#b6ff4f';g.textAlign='center';g.fillText('MUTATION: NEW HOST',px,py-120);g.restore();}
  // turns toward the city
  if(t>13.2){g.fillStyle='rgba(255,40,80,'+(seg(t,13.2,15)*.25)+')';g.fillRect(0,0,IW,IH);}

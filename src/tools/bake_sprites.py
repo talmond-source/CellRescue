@@ -70,6 +70,20 @@ def top(frame):  # intro.js introTop: the first opaque pixel scanning from the t
     i = np.lexsort((xs, ys))[0]; return [int(xs[i]) - 64, int(ys[i]) - 102 + 4]
 
 
+def phage_fibers(sheet):
+    """Just the Phage's grey tail fibres (white on clear), same layout as its sheet: the intro makes them glow without
+    painting over his legs. Grey, mid-bright pixels from the belt down to the knees, away from the black gloves and boots."""
+    from scipy import ndimage
+    im = np.array(sheet).astype(int); r, g, b, a = [im[..., i] for i in range(4)]
+    mx = np.maximum(np.maximum(r, g), b); mn = np.minimum(np.minimum(r, g), b); y = np.arange(im.shape[0])[:, None] % 112
+    grey = (a > 0) & (mx - mn < 34) & (mx > 70) & (mx < 235) & (y >= 46) & (y <= 92)
+    dark = ndimage.uniform_filter(((a > 0) & (mx < 60)).astype(float), 7)
+    belt = (ndimage.uniform_filter(grey.astype(float), (1, 15)) > 0.8) & (y <= 50)
+    m = grey & (dark < 0.38) & ~belt
+    out = np.zeros(im.shape, np.uint8); out[m] = [255, 255, 255, 255]
+    return Image.fromarray(out)
+
+
 def main():
     OUT.mkdir(exist_ok=True); meta = {'hand': {}, 'top': {}, 'mug': {}}
     for aid, (cols, rows, height) in ATLASES.items():
@@ -83,6 +97,7 @@ def main():
             sheet.paste(frame, ((i % cols) * 128, (i // cols) * 112))
             meta['hand'][f'{aid}{i}'] = hand(frame); meta['top'][f'{aid}{i}'] = top(frame)
         sheet.save(OUT / f'{aid}-sheet.png', optimize=True)
+        if aid == 'phage': phage_fibers(sheet).save(OUT / 'phagefib-sheet.png', optimize=True)
     for rid in RANGERS:
         src = Image.open(PACKED / f'{rid}-approved.png').convert('RGBA'); arr, (x, y, right, bottom) = clean(src, slate=True)
         out = Image.new('RGBA', (120, 160), (0, 0, 0, 0)); scale = 145 / max(1, bottom - y)

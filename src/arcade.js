@@ -22,8 +22,8 @@ function arcadeStars(s){const m=(s?.mistakes||0)+run.answers.filter(a=>!a.correc
    BLASTER sends unfinished pre-mRNA (introns still in) and DNA back into the nucleus. DNA never leaves. */
 const PORE_LANES=[118,206,294],PORE_X=150,GUARD_X=184;
 const PORE_STAGES=[
- {goal:14,every:[1.5,1.0],speed:[52,72],mix:{mrna:.6,viral:.4},guide:['STAGE 1 · EXPORT CONTROL','Finished mRNA (gold cap + tail) → USE to send it out to the ribosomes.','Viral RNA (green, no cap) → ATTACK to smash it.']},
- {goal:18,every:[1.1,.7],speed:[64,92],mix:{mrna:.38,viral:.28,pre:.2,dna:.14},guide:['STAGE 2 · UNFINISHED BUSINESS','Pre-mRNA still has its introns (grey loops) → BLASTER sends it back to be spliced.','DNA never leaves the nucleus → BLASTER sends it back too.']},
+ {goal:14,every:[1.5,1.0],speed:[46,62],mix:{mrna:.6,viral:.4},guide:['STAGE 1 · EXPORT CONTROL','Finished mRNA (gold cap + tail) → USE to send it out to the ribosomes.','Viral RNA (green, no cap) → ATTACK to smash it.']},
+ {goal:18,every:[1.1,.7],speed:[54,76],mix:{mrna:.38,viral:.28,pre:.2,dna:.14},guide:['STAGE 2 · UNFINISHED BUSINESS','Pre-mRNA still has its introns (grey loops) → BLASTER sends it back to be spliced.','DNA never leaves the nucleus → BLASTER sends it back too.']},
  {goal:0,every:[1.9,1.4],speed:[60,80],mix:{mrna:.55,viral:.25,pre:.1,dna:.1},boss:true,guide:['STAGE 3 · MINI-BOSS: THE VIRAL MESSAGE','A giant strand of viral RNA is ramming the pores.','Get in its lane and ATTACK it again and again. Keep sorting cargo too!']}];
 ARCADE['nucleus:2']={
  noBreach:true,
@@ -52,21 +52,21 @@ ARCADE['nucleus:2']={
   if(ok){c.gone=kind;c.t=0;arcadeGood(s,c.x,y-30,{mrna:'#ffd36b',viral:'#7cff6b',pre:'#cfd8e8',dna:'#8fb8ff'}[c.kind],c.kind==='viral'?60:40);s.done++;
    if(kind==='use')tone(760,.08,'triangle');else if(kind==='blast')tone(520,.08,'square',.02);
    if(PORE_STAGES[s.stage].goal&&s.done>=PORE_STAGES[s.stage].goal)setTimeout(()=>{if(world.shooter===s&&s.phase==='fight')shooterStageClear(s);},500);}
-  else{c.gone='bad';c.t=0;arcadeOops(s,.2,{use:{viral:'You exported viral RNA! Green, no cap = virus. ATTACK it.',pre:'Not finished: it still has introns. BLASTER sends it back to be spliced.',dna:'DNA never leaves the nucleus! BLASTER it back.'},attack:{mrna:'That was the cell’s own message! Finished mRNA (cap + tail) → USE.',pre:'Don’t smash the cell’s own RNA. Unfinished → BLASTER.',dna:'Don’t smash the genome! DNA → BLASTER.'},blast:{mrna:'That mRNA was finished (cap + tail). USE to export it.',viral:'Bounced viral RNA comes right back. ATTACK it!'}}[kind][c.kind],c.x,y-30);}},
+  else{c.gone='bad';c.t=0;arcadeOops(s,.1,{use:{viral:'You exported viral RNA! Green, no cap = virus. ATTACK it.',pre:'Not finished: it still has introns. BLASTER sends it back to be spliced.',dna:'DNA never leaves the nucleus! BLASTER it back.'},attack:{mrna:'That was the cell’s own message! Finished mRNA (cap + tail) → USE.',pre:'Don’t smash the cell’s own RNA. Unfinished → BLASTER.',dna:'Don’t smash the genome! DNA → BLASTER.'},blast:{mrna:'That mRNA was finished (cap + tail). USE to export it.',viral:'Bounced viral RNA comes right back. ATTACK it!'}}[kind][c.kind],c.x,y-30);}},
  update(s,dt){if(s.phase!=='fight')return;const st=PORE_STAGES[s.stage],k=st.goal?Math.min(1,s.done/st.goal):Math.min(1,(s.t-s.t0)/60);
-  s.act=Math.max(0,s.act-dt);s.comboT=Math.max(0,(s.comboT||0)-dt);if(!s.comboT)s.combo=0;s.virus=Math.max(0,(s.virus||0)-dt*.012);
+  s.act=Math.max(0,s.act-dt);s.comboT=Math.max(0,(s.comboT||0)-dt);if(!s.comboT)s.combo=0;s.virus=Math.max(0,(s.virus||0)-dt*.03);
   s.spawnT-=dt;if(s.spawnT<=0&&(!st.goal||s.done+s.cargo.filter(c=>!c.gone).length<st.goal+2)){s.spawnT=lerpN(st.every[0],st.every[1],k)*(.8+Math.random()*.4);
    const free=[0,1,2].filter(l=>!s.cargo.some(c=>c.lane===l&&!c.gone&&c.x>W-110));if(!free.length){s.spawnT=.25;}else{let lane=free[(Math.random()*free.length)|0];if(lane===s.lastLane&&free.length>1&&Math.random()<.6)lane=free.find(l=>l!==s.lastLane);s.lastLane=lane;
    s.cargo.push({kind:this.pick(s),lane,x:W+30,v:lerpN(st.speed[0],st.speed[1],k)*(.9+Math.random()*.2),ph:Math.random()*6,gone:'',t:0});}}
   for(const c of s.cargo){c.ph+=dt;if(c.gone){c.t+=dt;if(c.gone==='use')c.x-=260*dt;if(c.gone==='blast')c.x+=320*dt;continue;}
    c.x-=c.v*dt;if(c.x<=PORE_X+6){const y=PORE_LANES[c.lane];
-    if(c.kind==='mrna'){c.gone='use';c.t=0;s.combo=0;s.virus=Math.min(1,s.virus+.04);s.fx.push({kind:'pop',x:PORE_X+20,y:y-34,t:0,dur:.8,txt:'unchecked',color:'#ffd9a0'});}
-    else{c.gone='leak';c.t=0;arcadeOops(s,c.kind==='viral'?.25:.2,c.kind==='viral'?'Viral RNA slipped out through the pore!':c.kind==='dna'?'DNA leaked out of the nucleus!':'Unfinished RNA slipped out!',PORE_X,y-30);}}}
+    if(c.kind==='mrna'){c.gone='use';c.t=0;s.combo=0;s.virus=Math.min(1,s.virus+.02);s.fx.push({kind:'pop',x:PORE_X+20,y:y-34,t:0,dur:.8,txt:'unchecked',color:'#ffd9a0'});}
+    else{c.gone='leak';c.t=0;arcadeOops(s,c.kind==='viral'?.12:.1,c.kind==='viral'?'Viral RNA slipped out through the pore!':c.kind==='dna'?'DNA leaked out of the nucleus!':'Unfinished RNA slipped out!',PORE_X,y-30);}}}
   s.cargo=s.cargo.filter(c=>!c.gone||c.t<.6);
   const b=s.boss;if(b&&b.state!=='dead'){b.hurt=Math.max(0,b.hurt-dt);
    if(b.state==='wait'){b.t-=dt;if(b.t<=0){b.state='warn';b.t=1.1;b.lane=(Math.random()*3)|0;b.x=W+60;}}
    else if(b.state==='warn'){b.t-=dt;if(b.t<=0){b.state='charge';}}
-   else if(b.state==='charge'){b.x-=(70+(1-b.hp/b.max)*40)*dt;if(b.x<=PORE_X+30){arcadeOops(s,.35,'The viral message rammed the pore! Stand in its lane and ATTACK.',PORE_X+30,PORE_LANES[b.lane]-30);b.state='wait';b.t=1.2;b.x=W+60;}}}},
+   else if(b.state==='charge'){b.x-=(70+(1-b.hp/b.max)*40)*dt;if(b.x<=PORE_X+30){arcadeOops(s,.15,'The viral message rammed the pore! Stand in its lane and ATTACK.',PORE_X+30,PORE_LANES[b.lane]-30);b.state='wait';b.t=1.2;b.x=W+60;}}}},
  drawCargo(c,y){const g=ctx,x=c.x,al=c.gone?Math.max(0,1-c.t/.6):1,w=Math.sin(c.ph*6)*2;g.globalAlpha=al;
   if(c.kind==='dna'){for(let i=0;i<9;i++){const xx=x+i*7,a=i*.8+c.ph*3;g.strokeStyle='#8fb8ff';g.lineWidth=2;g.beginPath();g.moveTo(xx,y-14+Math.sin(a)*8);g.lineTo(xx,y-14-Math.sin(a)*8);g.stroke();rect('#4a6fd6',xx-2,y-16+Math.sin(a)*8,4,4);rect('#c58cff',xx-2,y-16-Math.sin(a)*8,4,4);}}
   else{const cols=c.kind==='viral'?['#7cff6b','#3ddc84','#b6ff9a']:['#ff6b6b','#ffd36b','#6bd3ff','#9dff7a'];

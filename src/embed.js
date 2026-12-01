@@ -17,7 +17,7 @@ if (EMBED) {
   const report = (type) => { if (EMBED.sent || EMBED.rating) return; if (type !== 'done') return send(type);
     EMBED.rating = true; const stars = arcadeStars(world?.shooter), mins = Math.floor(run.seconds / 60), secs = String(Math.round(run.seconds % 60)).padStart(2, '0');
     mode = 'complete'; keys.clear(); taps.clear(); tone(660, .12, 'triangle'); setTimeout(() => tone(880, .18, 'triangle'), 140);
-    showModal('MISSION COMPLETE', '★'.repeat(stars) + '☆'.repeat(3 - stars), 'Score ' + run.score + ' · Time ' + mins + ':' + secs + (run.retries ? ' · ' + run.retries + ' rewind' + (run.retries > 1 ? 's' : '') : '') + '. ' + (stars === 3 ? 'Perfect run!' : stars === 2 ? 'Fewer mistakes for three stars.' : 'Replay the chapter any time to raise your rating.'), [['Back to the story', () => { $('overlay').hidden = true; send('done', stars); }]]); };
+    showModal('MISSION COMPLETE', '★'.repeat(stars) + '☆'.repeat(3 - stars), 'Score ' + run.score + ' · Time ' + mins + ':' + secs + (run.retries ? ' · ' + run.retries + ' rewind' + (run.retries > 1 ? 's' : '') : '') + '. ' + (stars === 3 ? 'Perfect run!' : 'Fewer mistakes earns more stars.') + ' Your stars show on the story map.', [['Back to the story', () => { $('overlay').hidden = true; send('done', stars); }]]); };
   save = function () {};                                   // the story keeps its own save
   const plainMakeWorld = makeWorld;
   makeWorld = function (i) { const w = plainMakeWorld(i), def = ARCADE[ranger.id + ':' + i]; return def ? arcadeSetup(w, def) : w; };   // arcade versions of the errand missions

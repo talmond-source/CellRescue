@@ -11,9 +11,16 @@ const EMBED = (() => { try { const q = new URLSearchParams(location.search), id 
 if (EMBED) {
   document.documentElement.classList.add('embedded');
   const post = (msg) => { try { parent.postMessage(Object.assign({ source: 'cell-rescue' }, msg), '*'); } catch (e) {} };
-  const report = (type) => { if (EMBED.sent) return; EMBED.sent = true; mode = 'complete'; keys.clear(); taps.clear();
-    post(type === 'done' ? { type, answers: run.answers, score: run.score, seconds: Math.round(run.seconds), ranger: ranger.id } : { type }); };
+  const send = (type, stars) => { if (EMBED.sent) return; EMBED.sent = true; mode = 'complete'; keys.clear(); taps.clear();
+    post(type === 'done' ? { type, answers: run.answers, score: run.score, seconds: Math.round(run.seconds), ranger: ranger.id, stars } : { type }); };
+  // a finished mission gets a star rating first (speed through it cleanly for three)
+  const report = (type) => { if (EMBED.sent || EMBED.rating) return; if (type !== 'done') return send(type);
+    EMBED.rating = true; const stars = arcadeStars(world?.shooter), mins = Math.floor(run.seconds / 60), secs = String(Math.round(run.seconds % 60)).padStart(2, '0');
+    mode = 'complete'; keys.clear(); taps.clear(); tone(660, .12, 'triangle'); setTimeout(() => tone(880, .18, 'triangle'), 140);
+    showModal('MISSION COMPLETE', '★'.repeat(stars) + '☆'.repeat(3 - stars), 'Score ' + run.score + ' · Time ' + mins + ':' + secs + (run.retries ? ' · ' + run.retries + ' rewind' + (run.retries > 1 ? 's' : '') : '') + '. ' + (stars === 3 ? 'Perfect run!' : stars === 2 ? 'Fewer mistakes for three stars.' : 'Replay the chapter any time to raise your rating.'), [['Back to the story', () => { $('overlay').hidden = true; send('done', stars); }]]); };
   save = function () {};                                   // the story keeps its own save
+  const plainMakeWorld = makeWorld;
+  makeWorld = function (i) { const w = plainMakeWorld(i), def = ARCADE[ranger.id + ':' + i]; return def ? arcadeSetup(w, def) : w; };   // arcade versions of the errand missions
   const playZone = loadZone;
   loadZone = function (i) { if (i !== EMBED.zone) return report('done'); playZone(i); };   // leaving the zone ends the mission
   finishMission = function () { report('done'); };         // boss zones: no separate debrief question

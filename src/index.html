@@ -161,6 +161,40 @@ button,.ranger,#launch{touch-action:manipulation}
 #padControls{display:none;flex-wrap:wrap;gap:6px 16px;justify-content:center;margin-top:8px;font-size:13px;color:#cfe4f0}body.pad.playing #padControls{display:flex}body.pad #controls{display:none!important}body.pad.playing #mobile{display:none!important}
 .pb{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:12px;font:700 12px system-ui;color:#fff;margin-right:4px}.pb.a{background:#3bb54a}.pb.b{background:#e0453a}.pb.x{background:#2f7fe0}.pb.y{background:#e8b923;color:#1a1000}.pb.rb,.pb.ls{background:#46546e;border-radius:6px}
 body.pad #missionSelect .selFoot,body.pad .info{display:none}body.pad button:focus{outline:3px solid #ffd36b;outline-offset:3px}
+
+/* four action buttons in a diamond: USE on top, BLASTER left, ATTACK right, JUMP bottom */
+.faces{aspect-ratio:1!important}.face{width:40%!important}
+.fy{left:30%!important;top:0!important;right:auto!important;bottom:auto!important;background:radial-gradient(circle at 35% 30%,#ffe9a0,#d99a1c 70%)!important;box-shadow:0 5px #7a4f00,inset 0 -3px #0003!important;color:#3a2400!important}
+.fx{left:0!important;top:30%!important;right:auto!important;bottom:auto!important}
+.fb{right:0!important;left:auto!important;top:30%!important;bottom:auto!important}
+.fa{left:30%!important;right:auto!important;bottom:0!important;top:auto!important;background:radial-gradient(circle at 35% 30%,#9ff0b8,#1f9d55 70%)!important;box-shadow:0 5px #0c5a2c,inset 0 -3px #0003!important}
+/* inside Organelle Rangers' story: the same screen layout as the story's own fights */
+html.embedded body.touch.playing #screen{border:0;border-radius:0;box-shadow:none;margin:0 auto}
+html.embedded body.touch.playing .gba{background:#0d0b19;box-shadow:none;border-radius:0;margin:0}
+html.embedded body.touch.playing .pill{rotate:0deg;background:#221d3d;box-shadow:0 3px #110d24}
+@media (orientation:portrait){
+ html.embedded body.touch.playing{--deck:calc(100dvh - 100vw*9/16)}
+ html.embedded body.touch.playing #screen{width:100vw;max-width:none}
+ html.embedded body.touch.playing #mobile{max-width:none;margin:0}
+ html.embedded body.touch.playing .gba{height:var(--deck)}
+ html.embedded body.touch.playing .pills{top:14px;bottom:auto}
+ html.embedded body.touch.playing .sh{top:14px;width:auto;padding:0 16px;height:34px}html.embedded body.touch.playing .shR{display:none}
+ html.embedded body.touch.playing #dpad{width:min(40vw,190px);top:52%}
+ html.embedded body.touch.playing .faces{width:min(48vw,220px);top:52%;right:4%}
+}
+@media (orientation:landscape){
+ html.embedded body.touch.playing{overflow:hidden}
+ html.embedded body.touch.playing header{display:none}html.embedded body.touch.playing main{max-width:none;padding:0}
+ html.embedded body.touch.playing #screen{width:min(100vw,100dvh*16/9);max-width:none}
+ html.embedded body.touch.playing #mobile{position:fixed;inset:0;max-width:none;margin:0;pointer-events:none;z-index:5}
+ html.embedded body.touch.playing .gba{position:absolute;inset:0;height:auto!important;background:none}
+ html.embedded body.touch.playing .gba>*{pointer-events:auto}
+ html.embedded body.touch.playing #dpad{left:3%;top:auto;bottom:6%;translate:0 0;width:min(40vh,180px);opacity:.85}html.embedded body.touch.playing #dpad i,html.embedded body.touch.playing #dpad b{background:#3a3666cc}
+ html.embedded body.touch.playing .faces{right:3%;top:auto;bottom:5%;translate:0 0;width:min(44vh,200px);opacity:.85}
+ html.embedded body.touch.playing .sh{top:auto;bottom:calc(6% + min(40vh,180px) + 12px);left:3%;width:auto;padding:0 16px;height:34px;opacity:.85}html.embedded body.touch.playing .shR{display:none}
+ html.embedded body.touch.playing .pills{left:auto;right:3%;top:10px;bottom:auto;translate:0 0;opacity:.8}
+ html.embedded body.touch.playing #hud{padding:6px 12px;font-size:11px}
+}
 html.embedded header,html.embedded #controls,html.embedded .info{display:none!important}html.embedded main{max-width:none;padding:0}html.embedded body{background:#07060c}
 </style>
 <main><header><strong>ORGANELLE RANGERS</strong><span>CELL RESCUE · ARCADE MISSIONS</span><div class="row"><button id="sound">Sound on</button><button id="pause" hidden>Pause</button></div></header>
@@ -182,8 +216,8 @@ html.embedded header,html.embedded #controls,html.embedded .info{display:none!im
 <div id="controls" hidden><span><kbd>← →</kbd> Move</span><span><kbd>↑ / Space</kbd> Jump</span><span><kbd>Z</kbd> Combo</span><span><kbd>↓</kbd>+<kbd>Z</kbd> Dive kick (in the air)</span><span><kbd>X</kbd> Blaster</span><span><kbd>C</kbd> Dodge</span><span><kbd>E</kbd> Interact</span><span><kbd>Esc</kbd> Pause</span></div><div id="padControls"><span><b class="pb ls">L-STICK</b> Move</span><span><b class="pb a">A</b> Jump</span><span><b class="pb x">X</b> Attack (in the air: dive kick)</span><span><b class="pb y">Y</b> Blaster</span><span><b class="pb b">B</b> Dodge</span><span><b class="pb rb">RB</b> Use</span><span><b class="pb ls">☰</b> Pause</span></div><div id="mobile" hidden><div class="gba">
 <button class="sh shL" data-key="KeyC">L<small>DODGE</small></button>
 <div id="dpad" aria-label="Direction pad"><i class="du"></i><i class="dd"></i><i class="dl"></i><i class="dr"></i><b></b></div>
-<div class="pills"><button class="pill" data-key="KeyE">USE<small>SELECT</small></button><button class="pill" id="padStart">PAUSE<small>START</small></button></div>
-<div class="faces"><button class="face fx" data-key="KeyX">X<small>BLASTER</small></button><button class="face fb" data-key="KeyZ">B<small>ATTACK</small></button><button class="face fa" data-key="Space">A<small>JUMP</small></button></div>
+<div class="pills"><button class="pill" id="padStart">PAUSE<small>START</small></button></div>
+<div class="faces"><button class="face fy" data-key="KeyE">Y<small>USE</small></button><button class="face fx" data-key="KeyX">X<small>BLASTER</small></button><button class="face fb" data-key="KeyZ">B<small>ATTACK</small></button><button class="face fa" data-key="Space">A<small>JUMP</small></button></div>
 </div></div>
 </main>
 <script>/*ASSETS*/</script><script>/*CAMPAIGNS*/</script><script>/*QUESTIONS*/</script><script>/*DIAGRAMS*/</script><script>/*MOLECULES*/</script><script>/*LEVELS*/</script><script>/*MISSIONS*/</script><script>/*ENGINE*/</script></html>

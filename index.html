@@ -197,6 +197,7 @@ html.embedded body.touch.playing .pill{rotate:0deg;background:#221d3d;box-shadow
  html.embedded body.touch.playing .pills{top:auto;bottom:6px;left:50%;right:auto;translate:-50% 0}
  /* while someone is talking or a panel is open, the controls get out of the way (the text box sits where they are) */
  html.embedded body.touch.playing.talking #mobile{display:none!important}
+ html.embedded body.touch.playing.wheel #dpad,html.embedded body.touch.playing.wheel .faces,html.embedded body.touch.playing.wheel .sh{display:none!important}   /* the codon wheel is tapped directly */
 }
 html.embedded header,html.embedded #controls,html.embedded .info{display:none!important}html.embedded main{max-width:none;padding:0}html.embedded body{background:#07060c}
 </style>
@@ -2260,8 +2261,8 @@ function shooterDraw(){const s=world.shooter;s.def.draw(s);
  for(const p of particles){ctx.globalAlpha=clamp(p.life/p.max,0,1);rect(p.color,p.x,p.y,3,3);}ctx.globalAlpha=1;
  for(const f of s.fx)if(f.kind==='flash'){ctx.fillStyle=f.color;ctx.globalAlpha=.35*(1-f.t/f.dur);ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;}
  // breaches and stage pips
- rect('#06101ecc',8,H-30,s.def.noBreach?72:206,22);for(let i=0;i<3;i++){ctx.strokeStyle='#9fffea';ctx.lineWidth=2;ctx.beginPath();ctx.arc(22+i*20,H-19,6,0,7);ctx.stroke();if(world.cells[i]?.taken){ctx.fillStyle=ranger.color;ctx.fill();}}
- if(!s.def.noBreach){text('BREACH',92,H-15,8,'#ffb0c0');for(let i=0;i<3;i++)rect(i<s.breaches?'#ff2d55':'#26364f',140+i*22,H-23,16,8);}
+ if(s.phase!=='build'){rect('#06101ecc',8,H-30,s.def.noBreach?72:206,22);for(let i=0;i<3;i++){ctx.strokeStyle='#9fffea';ctx.lineWidth=2;ctx.beginPath();ctx.arc(22+i*20,H-19,6,0,7);ctx.stroke();if(world.cells[i]?.taken){ctx.fillStyle=ranger.color;ctx.fill();}}
+ if(!s.def.noBreach){text('BREACH',92,H-15,8,'#ffb0c0');for(let i=0;i<3;i++)rect(i<s.breaches?'#ff2d55':'#26364f',140+i*22,H-23,16,8);}}
  if(s.phase==='station'){shooterCard(['ALL THREE STAGES CLEAR','Fire, tap or press E to run the station bio-scan.'],'#9effc4');}
  if(world.rewind>0){world.rewind-=1/60;const k=world.rewind/1.4;ctx.fillStyle='rgba(20,10,40,'+(.35*k)+')';ctx.fillRect(0,0,W,H);text('◀◀ REWIND',W/2,H/2-30,22,'#ffffff','center');}}
 function shooterCard(lines,color,y=110){const w=Math.max(...lines.map((l,i)=>(i?7.2:10)*l.length))+40,h=30+lines.length*18;rect('#06101ef0',W/2-w/2,y,w,h);rect(color,W/2-w/2,y,w,3);lines.forEach((l,i)=>text(l,W/2,y+26+i*18,i?9:12,i?'#e8f6ff':color,'center'));}
@@ -2274,7 +2275,7 @@ const BASES='UCAG';
 const WHEEL=(()=>{const codons=[];for(let i=0;i<64;i++)codons.push({codon:BASES[i>>4]+BASES[(i>>2)&3]+BASES[i&3],aa:AA_LETTERS[i]});
  const groups=[];for(let i=0;i<64;i++){const g=groups.at(-1);if(g&&g.aa===codons[i].aa&&(g.start>>2)===(i>>2))g.end=i;else groups.push({start:i,end:i,aa:codons[i].aa});}
  return {codons,groups,aaOf:c=>codons.find(x=>x.codon===c)?.aa};})();
-const WH={x:178,y:196,r:[0,30,60,90,134]};
+const WH={x:180,y:190,r:[0,24,52,116,164]};   // the 3rd ring gets the most room: 64 letters have to fit around it
 const whAng=i=>-Math.PI/2+i*Math.PI*2/64;
 function wheelGroupAt(x,y){const dx=x-WH.x,dy=y-WH.y,d=Math.hypot(dx,dy);if(d<WH.r[1]||d>WH.r[4]+6)return -1;let a=Math.atan2(dy,dx)+Math.PI/2;if(a<0)a+=Math.PI*2;const i=Math.floor(a/(Math.PI*2/64))%64;return WHEEL.groups.findIndex(g=>i>=g.start&&i<=g.end);}
 const MISSILES=[
@@ -2332,13 +2333,13 @@ SHOOTERS.ribosome={
   const want=b.seq[b.pos],wi=WHEEL.codons.findIndex(c=>c.codon===want),hint=b.wrong;
   const ring=(r0,r1,from,to,fill,stroke)=>{g.beginPath();g.arc(x+sh,y,r1,whAng(from),whAng(to+1));g.arc(x+sh,y,r0,whAng(to+1),whAng(from),true);g.closePath();g.fillStyle=fill;g.fill();g.strokeStyle=stroke;g.lineWidth=1;g.stroke();};
   const baseCol={U:'#c58cff',C:'#4aa3ff',A:'#ff5c6c',G:'#3ddc84'};
-  for(let q=0;q<4;q++){const on=[...path].some(i=>i>>4===q),h=hint>=1&&wi>>4===q;ring(r[0]+6,r[1],q*16,q*16+15,on?baseCol[BASES[q]]:h?'#ffd36b':baseCol[BASES[q]]+'66','#06101e');const a=whAng(q*16+8);text(BASES[q],x+sh+Math.cos(a)*19,y+Math.sin(a)*19+4,11,'#ffffff','center');}
-  for(let k=0;k<16;k++){const on=[...path].some(i=>i>>2===k),h=hint>=2&&wi>>2===k;ring(r[1],r[2],k*4,k*4+3,on?baseCol[BASES[k&3]]:h?'#ffd36b':baseCol[BASES[k&3]]+'55','#06101e');const a=whAng(k*4+2);text(BASES[k&3],x+sh+Math.cos(a)*45,y+Math.sin(a)*45+3,9,'#ffffff','center');}
-  for(let i=0;i<64;i++){const on=path.has(i),h=hint>=3&&i===wi;ring(r[2],r[3],i,i,on?baseCol[BASES[i&3]]:h?'#ffd36b':baseCol[BASES[i&3]]+'44','#06101e');const a=whAng(i+.5);text(BASES[i&3],x+sh+Math.cos(a)*75,y+Math.sin(a)*75+3,7,'#ffffff','center');}
-  WHEEL.groups.forEach((gr,n)=>{const on=n===b.sel,h=hint>=3&&wi>=gr.start&&wi<=gr.end;ring(r[3],r[4],gr.start,gr.end,on?'#ffd36b':h?'#ffd36b88':gr.aa==='*'?'#5a1424':'#14243a','#06101e');const a=whAng((gr.start+gr.end+1)/2);g.save();g.translate(x+sh+Math.cos(a)*112,y+Math.sin(a)*112);g.rotate(a+(Math.cos(a)<0?Math.PI:0));text(AA_NAMES[gr.aa],0,3,gr.end>gr.start?9:7,on?'#1a1000':gr.aa==='*'?'#ffb0c0':'#e8f6ff','center');g.restore();});
+  for(let q=0;q<4;q++){const on=[...path].some(i=>i>>4===q),h=hint>=1&&wi>>4===q;ring(r[0]+6,r[1],q*16,q*16+15,on?baseCol[BASES[q]]:h?'#ffd36b':baseCol[BASES[q]]+'66','#06101e');const a=whAng(q*16+8);text(BASES[q],x+sh+Math.cos(a)*15,y+Math.sin(a)*15+4,11,'#ffffff','center');}
+  for(let k=0;k<16;k++){const on=[...path].some(i=>i>>2===k),h=hint>=2&&wi>>2===k;ring(r[1],r[2],k*4,k*4+3,on?baseCol[BASES[k&3]]:h?'#ffd36b':baseCol[BASES[k&3]]+'55','#06101e');const a=whAng(k*4+2);text(BASES[k&3],x+sh+Math.cos(a)*38,y+Math.sin(a)*38+3,9,'#ffffff','center');}
+  for(let i=0;i<64;i++){const on=path.has(i),h=hint>=3&&i===wi;ring(r[2],r[3],i,i,on?baseCol[BASES[i&3]]:h?'#ffd36b':baseCol[BASES[i&3]]+'44','#06101e');const a=whAng(i+.5);{const rr=on?102:99;g.save();g.translate(x+sh+Math.cos(a)*rr,y+Math.sin(a)*rr);g.rotate(a+(Math.sin(a)>0?-Math.PI/2:Math.PI/2));text(BASES[i&3],0,4,on?12:10,'#ffffff','center');/* upright on the bottom half too */g.restore();}}
+  WHEEL.groups.forEach((gr,n)=>{const on=n===b.sel,h=hint>=3&&wi>=gr.start&&wi<=gr.end;ring(r[3],r[4],gr.start,gr.end,on?'#ffd36b':h?'#ffd36b88':gr.aa==='*'?'#5a1424':'#14243a','#06101e');const a=whAng((gr.start+gr.end+1)/2);g.save();g.translate(x+sh+Math.cos(a)*140,y+Math.sin(a)*140);g.rotate(a+(Math.cos(a)<0?Math.PI:0));text(AA_NAMES[gr.aa],0,3,gr.end>gr.start?10:8,on?'#1a1000':gr.aa==='*'?'#ffb0c0':'#e8f6ff','center');g.restore();});
   g.fillStyle='#050c1a';g.beginPath();g.arc(x+sh,y,6,0,7);g.fill();
   // right panel: the mRNA, the growing protein, instructions
-  const px=338,Y=58;text('BUILD THE INTERFERON MISSILE',px,Y+40,11,'#ffd36b');text('Stage '+(s.stage+1)+' of 3 · real interferon-β starts M-T-N-K-C-L-L-Q',px,Y+54,8,'#a9c7d8');
+  const px=354,Y=58;text('BUILD THE INTERFERON MISSILE',px,Y+40,11,'#ffd36b');text('Stage '+(s.stage+1)+' of 3 · real interferon-β starts M-T-N-K-C-L-L-Q',px,Y+54,8,'#a9c7d8');
   text('mRNA',px,Y+78,9,'#e8f6ff');const cs=Math.min(31,(W-px-52)/b.seq.length);b.seq.forEach((c,i)=>{const cx=px+44+i*cs,cur=i===b.pos;rect(cur?'#ffd36b':i<b.pos?'#26364f':'#14243a',cx-1,Y+66,cs-2,16);text(c,cx+cs/2-1.5,Y+78,cs<29?8:9,cur?'#1a1000':i<b.pos?'#6c88a0':'#e8f6ff','center');});
   if(b.pos<b.seq.length)text('▲',px+44+b.pos*cs+cs/2-2,Y+93,9,'#ffd36b','center');
   text('PROTEIN',px,Y+114,9,'#e8f6ff');const ps=Math.min(30,(W-px-84)/b.seq.length);b.chain.forEach((a,i)=>{const cx=px+70+i*ps;ctx.fillStyle=a==='*'?'#ff5c6c':['#3ddc84','#4aa3ff','#ff9f43','#c58cff'][i%4];ctx.beginPath();ctx.arc(cx,Y+110,Math.min(12,ps/2-1),0,7);ctx.fill();text(a==='*'?'■':AA_NAMES[a],cx,Y+113,ps<28?6:7,'#06101e','center');if(i)rect('#e8f6ff',cx-ps/2-1,Y+109,3,2);});
@@ -4571,7 +4572,8 @@ if (EMBED) {
   goHome = function () { report('quit'); };
   // landscape phones: hide the on-screen controls while a text box or panel is up, and let a tap anywhere on the text box continue
   const watchTalk = () => { const sp = $('speech'), ov = $('overlay'); if (!sp || !ov || typeof MutationObserver === 'undefined') return;
-    const sync = () => document.body.classList.toggle('talking', !sp.hidden || !ov.hidden); new MutationObserver(sync).observe(sp, { attributes: true, attributeFilter: ['hidden'] }); new MutationObserver(sync).observe(ov, { attributes: true, attributeFilter: ['hidden'] }); sync();
+    const sync = () => { document.body.classList.toggle('talking', !sp.hidden || !ov.hidden); document.body.classList.toggle('wheel', !!(world && world.shooter && world.shooter.phase === 'build')); };
+    new MutationObserver(sync).observe(sp, { attributes: true, attributeFilter: ['hidden'] }); new MutationObserver(sync).observe(ov, { attributes: true, attributeFilter: ['hidden'] }); setInterval(sync, 150); sync();
     sp.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; e.preventDefault(); nextLine(); }); };
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', watchTalk); else watchTalk();
   const firstTalk = talk;

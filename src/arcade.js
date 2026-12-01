@@ -22,9 +22,9 @@ function arcadeStars(s){const m=(s?.mistakes||0)+run.answers.filter(a=>!a.correc
    BLASTER sends unfinished pre-mRNA (introns still in) and DNA back into the nucleus. DNA never leaves. */
 const PORE_LANES=[118,206,294],PORE_X=150,GUARD_X=184;
 const PORE_STAGES=[
- {goal:14,every:[1.5,1.0],speed:[46,62],mix:{mrna:.6,viral:.4},guide:['STAGE 1 · EXPORT CONTROL','Finished mRNA (gold cap + tail) → USE to send it out to the ribosomes.','Viral RNA (green, no cap) → ATTACK to smash it.']},
- {goal:18,every:[1.1,.7],speed:[54,76],mix:{mrna:.38,viral:.28,pre:.2,dna:.14},guide:['STAGE 2 · UNFINISHED BUSINESS','Pre-mRNA still has its introns (grey loops) → BLASTER sends it back to be spliced.','DNA never leaves the nucleus → BLASTER sends it back too.']},
- {goal:0,every:[1.9,1.4],speed:[60,80],mix:{mrna:.55,viral:.25,pre:.1,dna:.1},boss:true,guide:['STAGE 3 · MINI-BOSS: THE VIRAL MESSAGE','A giant strand of viral RNA is ramming the pores.','Get in its lane and ATTACK it again and again. Keep sorting cargo too!']}];
+ {goal:8,every:[3,2],speed:[23,31],mix:{mrna:.6,viral:.4},guide:['STAGE 1 · EXPORT CONTROL','Finished mRNA (gold cap + tail) → USE to send it out to the ribosomes.','Viral RNA (green, no cap) → ATTACK to smash it.']},
+ {goal:10,every:[2.2,1.4],speed:[27,38],mix:{mrna:.38,viral:.28,pre:.2,dna:.14},guide:['STAGE 2 · UNFINISHED BUSINESS','Pre-mRNA still has its introns (grey loops) → BLASTER sends it back to be spliced.','DNA never leaves the nucleus → BLASTER sends it back too.']},
+ {goal:0,every:[3.8,2.8],speed:[30,40],mix:{mrna:.55,viral:.25,pre:.1,dna:.1},boss:true,guide:['STAGE 3 · MINI-BOSS: THE VIRAL MESSAGE','A giant strand of viral RNA is ramming the pores.','Get in its lane and ATTACK it again and again. Keep sorting cargo too!']}];
 ARCADE['nucleus:2']={
  noBreach:true,
  controls:'Arcade mode! Up and down move you between the three pores (or tap a lane). USE sends finished mRNA out, ATTACK smashes viral RNA, and BLASTER sends unfinished RNA and DNA back.',
@@ -34,7 +34,7 @@ ARCADE['nucleus:2']={
  begin(s){s.phase='fight';this.setup(s);},
  rewind(s){this.setup(s);},
  setup(s){const st=PORE_STAGES[s.stage];s.lane=1;s.ly=PORE_LANES[1];s.act=0;s.actKind='';s.cargo=[];s.done=0;s.spawnT=.6;s.t0=s.t;s.virus=s.virus||0;s.lastLane=-1;
-  s.boss=st.boss?{hp:20,max:20,lane:0,x:W+60,state:'wait',t:1.5,hurt:0}:null;},
+  s.boss=st.boss?{hp:14,max:14,lane:0,x:W+60,state:'wait',t:1.5,hurt:0}:null;},
  control(s,dt){const up=taps.has('ArrowUp'),dn=taps.has('ArrowDown');
   if(up)s.lane=Math.max(0,s.lane-1);if(dn)s.lane=Math.min(2,s.lane+1);
   if(s.held&&s.pointer){let best=0;PORE_LANES.forEach((y,i)=>{if(Math.abs(s.aim.y-(y-14))<Math.abs(s.aim.y-(PORE_LANES[best]-14)))best=i;});s.lane=best;}
@@ -66,7 +66,7 @@ ARCADE['nucleus:2']={
   const b=s.boss;if(b&&b.state!=='dead'){b.hurt=Math.max(0,b.hurt-dt);
    if(b.state==='wait'){b.t-=dt;if(b.t<=0){b.state='warn';b.t=1.1;b.lane=(Math.random()*3)|0;b.x=W+60;}}
    else if(b.state==='warn'){b.t-=dt;if(b.t<=0){b.state='charge';}}
-   else if(b.state==='charge'){b.x-=(70+(1-b.hp/b.max)*40)*dt;if(b.x<=PORE_X+30){arcadeOops(s,.15,'The viral message rammed the pore! Stand in its lane and ATTACK.',PORE_X+30,PORE_LANES[b.lane]-30);b.state='wait';b.t=1.2;b.x=W+60;}}}},
+   else if(b.state==='charge'){b.x-=(35+(1-b.hp/b.max)*20)*dt;if(b.x<=PORE_X+30){arcadeOops(s,.15,'The viral message rammed the pore! Stand in its lane and ATTACK.',PORE_X+30,PORE_LANES[b.lane]-30);b.state='wait';b.t=1.2;b.x=W+60;}}}},
  drawCargo(c,y){const g=ctx,x=c.x,al=c.gone?Math.max(0,1-c.t/.6):1,w=Math.sin(c.ph*6)*2;g.globalAlpha=al;
   if(c.kind==='dna'){for(let i=0;i<9;i++){const xx=x+i*7,a=i*.8+c.ph*3;g.strokeStyle='#8fb8ff';g.lineWidth=2;g.beginPath();g.moveTo(xx,y-14+Math.sin(a)*8);g.lineTo(xx,y-14-Math.sin(a)*8);g.stroke();rect('#4a6fd6',xx-2,y-16+Math.sin(a)*8,4,4);rect('#c58cff',xx-2,y-16-Math.sin(a)*8,4,4);}}
   else{const cols=c.kind==='viral'?['#7cff6b','#3ddc84','#b6ff9a']:['#ff6b6b','#ffd36b','#6bd3ff','#9dff7a'];

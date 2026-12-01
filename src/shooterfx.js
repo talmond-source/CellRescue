@@ -50,7 +50,7 @@ RIBO_WAVES[0].count=10;RIBO_WAVES[0].every=1.1;RIBO_WAVES[1].count=14;RIBO_WAVES
   if(s.toSpawn>0){s.spawnT-=dt;if(s.spawnT<=0){s.spawnT=w.every;s.toSpawn--;this.spawnOne(s,w);}}
   for(const t of s.targets){if(t.hp<=0)continue;t.z-=t.speed*dt;t.ph+=dt;t.hit=Math.max(0,t.hit-dt);t.lx=clamp(t.lx+Math.sin(t.ph*2)*t.zig*dt,-1,1);
    if(t.z<=0){t.hp=0;for(const o of s.targets)o.z=Math.min(1.1,o.z+.25);shooterBreach(s,'virions reached the cell. Hit them while they are far away.');return;}}
-  for(const sh of s.shots){sh.t+=dt;if(sh.t<sh.dur&&Math.random()<.9){const k=sh.t/sh.dur,x=lerpN(sh.x0,sh.x1,k),y=lerpN(sh.y0,sh.y1,k)-Math.sin(k*Math.PI)*30;particles.push({x,y,vx:(Math.random()-.5)*30,vy:(Math.random()-.5)*30+20,life:.3,max:.3,color:Math.random()<.5?'#ffd36b':'#ff9a4a'});}
+  for(const sh of s.shots){sh.t+=dt;if(sh.t<sh.dur&&Math.random()<.9){const k=sh.t/sh.dur,x=lerpN(sh.x0,sh.x1,k),y=lerpN(sh.y0,sh.y1,k)-Math.sin(k*Math.PI)*30;particles.push({x,y,vx:(Math.random()-.5)*30,vy:(Math.random()-.5)*30+20,life:.3,max:.3,color:Math.random()<.5?'#ff3b3b':'#ff8a8a'});}
    if(sh.t>=sh.dur&&!sh.boom){sh.boom=true;s.fx.push({kind:'boom',x:sh.x1,y:sh.y1,t:0,dur:.35});shake=3;tone(90,.15,'square',.03);let hitAny=false;
     for(const t of [...s.targets]){if(t.hp<=0)continue;const q=shProj(t.lx,t.z),cy=q.y-26*q.s*t.size;if(Math.hypot(q.x-sh.x1,cy-sh.y1)<40+22*q.s*t.size){hitAny=true;t.hp--;t.hit=.25;
       if(t.hp>0){burst(q.x,cy,'#9fe8ff',10);tone(700,.06,'square',.02);s.fx.push({kind:'pop',x:q.x,y:cy-20*q.s,t:0,dur:.6,txt:'CRACK!',color:'#9fe8ff'});continue;}
@@ -73,9 +73,9 @@ RIBO_WAVES[0].count=10;RIBO_WAVES[0].every=1.1;RIBO_WAVES[1].count=14;RIBO_WAVES
   if(t.hit>0){g.globalAlpha=t.hit/.25*.7;g.fillStyle='#ffffff';g.beginPath();g.arc(q.x,cy+bob,34*sz,0,7);g.fill();}
   g.globalAlpha=1;}
  function drawMissile(sh){const k=Math.min(1,sh.t/sh.dur),x=lerpN(sh.x0,sh.x1,k),y=lerpN(sh.y0,sh.y1,k)-Math.sin(k*Math.PI)*30,s=1.5-k*.9,g=ctx;
-  const dx=sh.x1-sh.x0,dy=(sh.y1-sh.y0),L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,cols=['#ffd36b','#ff9a4a','#ff7ad9','#7ae0ff'];
+  const dx=sh.x1-sh.x0,dy=(sh.y1-sh.y0),L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,cols=['#ff2d3d','#ff5a5a','#d9142a','#ff8080'];
   for(let i=3;i>=0;i--){const bx=x-ux*i*7*s,by=y-uy*i*7*s;g.fillStyle=cols[i];g.beginPath();g.arc(bx,by,4.2*s,0,7);g.fill();g.fillStyle='rgba(255,255,255,.6)';g.beginPath();g.arc(bx-1.2*s,by-1.2*s,1.4*s,0,7);g.fill();}
-  const gl=g.createRadialGradient(x,y,1,x,y,16*s);gl.addColorStop(0,'rgba(255,230,150,.7)');gl.addColorStop(1,'rgba(255,230,150,0)');g.fillStyle=gl;g.beginPath();g.arc(x,y,16*s,0,7);g.fill();}
+  const gl=g.createRadialGradient(x,y,1,x,y,16*s);gl.addColorStop(0,'rgba(255,70,70,.75)');gl.addColorStop(1,'rgba(255,70,70,0)');g.fillStyle=gl;g.beginPath();g.arc(x,y,16*s,0,7);g.fill();}
  function drawCannon(s){const g=ctx,r=(s.recoil||0)/.18,cx=320,base=H-2+r*8;
   // mRNA ribbon threading through the ribosome, scrolling as it is read
   const off=(clock*40)%16,cols=['#ff6b6b','#ffd36b','#6bd3ff','#9dff7a'];
@@ -93,13 +93,13 @@ RIBO_WAVES[0].count=10;RIBO_WAVES[0].every=1.1;RIBO_WAVES[1].count=14;RIBO_WAVES
   g.fillStyle='#2a0f05';g.beginPath();g.ellipse(cx,base-60,13,6,0,0,7);g.fill();
   if(s.muzzle>0){const k=s.muzzle/.12,gl=g.createRadialGradient(cx,base-64,2,cx,base-64,40*k+10);gl.addColorStop(0,'rgba(255,255,220,.95)');gl.addColorStop(1,'rgba(255,200,80,0)');g.fillStyle=gl;g.beginPath();g.arc(cx,base-64,40*k+10,0,7);g.fill();}
   // interferon left, as beads on the cannon's rim
-  for(let i=0;i<Math.min(12,s.ammo);i++){g.fillStyle='#ffd36b';g.beginPath();g.arc(cx-66+i*12,base-20,4,0,7);g.fill();g.strokeStyle='#7a4a00';g.lineWidth=1;g.stroke();}
+  for(let i=0;i<Math.min(12,s.ammo);i++){g.fillStyle='#ff3b3b';g.beginPath();g.arc(cx-66+i*12,base-20,4,0,7);g.fill();g.strokeStyle='#7a4a00';g.lineWidth=1;g.stroke();}
   text('INTERFERON ×'+s.ammo,cx,base-76,9,'#ffe1a8','center');}
  R.draw=function(s){shooterBackdrop('255,154,74');
   const order=s.targets.filter(t=>t.hp>0).sort((a,b)=>b.z-a.z);for(const t of order)drawVirion(t);
   for(const sh of s.shots)if(sh.t<sh.dur)drawMissile(sh);
   for(const f of s.fx){const k=f.t/f.dur;
-   if(f.kind==='boom'){ctx.fillStyle='rgba(255,211,107,'+(1-k)+')';ctx.beginPath();ctx.arc(f.x,f.y,10+50*k,0,7);ctx.fill();ctx.strokeStyle='rgba(255,255,255,'+(1-k)+')';ctx.lineWidth=3;ctx.beginPath();ctx.arc(f.x,f.y,14+60*k,0,7);ctx.stroke();text('IFN',f.x,f.y+4,9,'#3a1d00','center');}
+   if(f.kind==='boom'){ctx.fillStyle='rgba(255,59,59,'+(1-k)+')';ctx.beginPath();ctx.arc(f.x,f.y,10+50*k,0,7);ctx.fill();ctx.strokeStyle='rgba(255,255,255,'+(1-k)+')';ctx.lineWidth=3;ctx.beginPath();ctx.arc(f.x,f.y,14+60*k,0,7);ctx.stroke();text('IFN',f.x,f.y+4,9,'#ffffff','center');}
    if(f.kind==='shock'){ctx.strokeStyle='rgba(255,122,217,'+(1-k)+')';ctx.lineWidth=4*(1-k)+1;ctx.beginPath();ctx.arc(f.x,f.y,8+90*k,0,7);ctx.stroke();
     for(let i=0;i<8;i++){const a=i/8*Math.PI*2,r=10+70*k;rect('rgba(220,200,255,'+(1-k)+')',f.x+Math.cos(a)*r-3,f.y+Math.sin(a)*r-3,6,6);}}}
   if(s.phase==='fight')shfxDanger(s);

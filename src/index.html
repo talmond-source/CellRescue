@@ -194,6 +194,9 @@ html.embedded body.touch.playing .pill{rotate:0deg;background:#221d3d;box-shadow
  html.embedded body.touch.playing .sh{top:auto;bottom:calc(6% + min(40vh,180px) + 12px);left:3%;width:auto;padding:0 16px;height:34px;opacity:.85}html.embedded body.touch.playing .shR{display:none}
  html.embedded body.touch.playing .pills{left:auto;right:3%;top:10px;bottom:auto;translate:0 0;opacity:.8}
  html.embedded body.touch.playing #hud{padding:6px 12px;font-size:11px}
+ html.embedded body.touch.playing .pills{top:auto;bottom:6px;left:50%;right:auto;translate:-50% 0}
+ /* while someone is talking or a panel is open, the controls get out of the way (the text box sits where they are) */
+ html.embedded body.touch.playing.talking #mobile{display:none!important}
 }
 html.embedded header,html.embedded #controls,html.embedded .info{display:none!important}html.embedded main{max-width:none;padding:0}html.embedded body{background:#07060c}
 </style>

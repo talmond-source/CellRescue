@@ -194,6 +194,9 @@ html.embedded body.touch.playing .pill{rotate:0deg;background:#221d3d;box-shadow
  html.embedded body.touch.playing .sh{top:auto;bottom:calc(6% + min(40vh,180px) + 12px);left:3%;width:auto;padding:0 16px;height:34px;opacity:.85}html.embedded body.touch.playing .shR{display:none}
  html.embedded body.touch.playing .pills{left:auto;right:3%;top:10px;bottom:auto;translate:0 0;opacity:.8}
  html.embedded body.touch.playing #hud{padding:6px 12px;font-size:11px}
+ html.embedded body.touch.playing .pills{top:auto;bottom:6px;left:50%;right:auto;translate:-50% 0}
+ /* while someone is talking or a panel is open, the controls get out of the way (the text box sits where they are) */
+ html.embedded body.touch.playing.talking #mobile{display:none!important}
 }
 html.embedded header,html.embedded #controls,html.embedded .info{display:none!important}html.embedded main{max-width:none;padding:0}html.embedded body{background:#07060c}
 </style>
@@ -4566,8 +4569,15 @@ if (EMBED) {
   loadZone = function (i) { if (i !== EMBED.zone) return report('done'); playZone(i); };   // leaving the zone ends the mission
   finishMission = function () { report('done'); };         // boss zones: no separate debrief question
   goHome = function () { report('quit'); };
+  // landscape phones: hide the on-screen controls while a text box or panel is up, and let a tap anywhere on the text box continue
+  const watchTalk = () => { const sp = $('speech'), ov = $('overlay'); if (!sp || !ov || typeof MutationObserver === 'undefined') return;
+    const sync = () => document.body.classList.toggle('talking', !sp.hidden || !ov.hidden); new MutationObserver(sync).observe(sp, { attributes: true, attributeFilter: ['hidden'] }); new MutationObserver(sync).observe(ov, { attributes: true, attributeFilter: ['hidden'] }); sync();
+    sp.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; e.preventDefault(); nextLine(); }); };
+  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', watchTalk); else watchTalk();
   const firstTalk = talk;
-  talk = function (lines, done) { if (EMBED.lines && !EMBED.told) { EMBED.told = true; lines = EMBED.lines.concat(lines); } return firstTalk(lines, done); };
+  talk = function (lines, done) { if (EMBED.lines && !EMBED.told) { EMBED.told = true; lines = EMBED.lines.concat(lines); }
+    const def = world?.shooter?.def; if (def && Object.values(ARCADE).includes(def) && !EMBED.arcadeTold) { EMBED.arcadeTold = true; lines = [[ranger.id, def.line], ['crispr', def.controls]]; }
+    return firstTalk(lines, done); };
   const begin = () => {
     const i = RANGERS.findIndex((r) => r.id === EMBED.id); if (i < 0) { post({ type: 'error', message: 'unknown ranger ' + EMBED.id }); return; }
     selected = i; ranger = RANGERS[i]; profile.name = EMBED.name;

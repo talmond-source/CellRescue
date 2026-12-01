@@ -25,8 +25,15 @@ if (EMBED) {
   loadZone = function (i) { if (i !== EMBED.zone) return report('done'); playZone(i); };   // leaving the zone ends the mission
   finishMission = function () { report('done'); };         // boss zones: no separate debrief question
   goHome = function () { report('quit'); };
+  // landscape phones: hide the on-screen controls while a text box or panel is up, and let a tap anywhere on the text box continue
+  const watchTalk = () => { const sp = $('speech'), ov = $('overlay'); if (!sp || !ov || typeof MutationObserver === 'undefined') return;
+    const sync = () => document.body.classList.toggle('talking', !sp.hidden || !ov.hidden); new MutationObserver(sync).observe(sp, { attributes: true, attributeFilter: ['hidden'] }); new MutationObserver(sync).observe(ov, { attributes: true, attributeFilter: ['hidden'] }); sync();
+    sp.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; e.preventDefault(); nextLine(); }); };
+  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', watchTalk); else watchTalk();
   const firstTalk = talk;
-  talk = function (lines, done) { if (EMBED.lines && !EMBED.told) { EMBED.told = true; lines = EMBED.lines.concat(lines); } return firstTalk(lines, done); };
+  talk = function (lines, done) { if (EMBED.lines && !EMBED.told) { EMBED.told = true; lines = EMBED.lines.concat(lines); }
+    const def = world?.shooter?.def; if (def && Object.values(ARCADE).includes(def) && !EMBED.arcadeTold) { EMBED.arcadeTold = true; lines = [[ranger.id, def.line], ['crispr', def.controls]]; }
+    return firstTalk(lines, done); };
   const begin = () => {
     const i = RANGERS.findIndex((r) => r.id === EMBED.id); if (i < 0) { post({ type: 'error', message: 'unknown ranger ' + EMBED.id }); return; }
     selected = i; ranger = RANGERS[i]; profile.name = EMBED.name;

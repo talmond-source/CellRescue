@@ -2438,6 +2438,10 @@ RIBO_WAVES[0].count=10;RIBO_WAVES[0].every=1.1;RIBO_WAVES[1].count=14;RIBO_WAVES
 
 /* ---------- Ribosome ---------- */
 (function(){const R=SHOOTERS.ribosome,plainPress=R.press;
+ /* in the story: translate the missile once, at the start; stages 2 and 3 go straight to the shooting */
+ const plainIntro=R.stageIntro,plainBegin=R.begin,story=()=>typeof EMBED!=='undefined'&&!!EMBED;
+ R.stageIntro=function(s,i){plainIntro.call(this,s,i);if(story()&&i>0)s.card[1]='Your interferon is loaded, and the ribosome keeps making more. Fire at will!';};
+ R.begin=function(s){if(story()&&s.stage>0){s.phase='fight';s.ammo=Math.max(s.ammo,12);this.spawnWave(s);updateHUD();return;}plainBegin.call(this,s);};
  const VKIND=[['virion'],['virion','virion','capsid'],['virion','capsid','carrier','virion']];
  R.spawnOne=function(s,w,extra){const pool=VKIND[s.stage]||VKIND[0],kind=extra?.kind||pool[(Math.random()*pool.length)|0];
   s.targets.push(Object.assign({lx:(Math.random()*2-1)*.85,z:1,ph:Math.random()*6,zig:w.zig,speed:w.speed*(.85+Math.random()*.3),kind,hp:kind==='capsid'||kind==='carrier'?2:1,hit:0,size:kind==='carrier'?1.4:kind==='mini'?.6:1},extra||{}));};
@@ -2462,7 +2466,7 @@ RIBO_WAVES[0].count=10;RIBO_WAVES[0].every=1.1;RIBO_WAVES[1].count=14;RIBO_WAVES
   s.shots=s.shots.filter(x=>x.t<x.dur+.05);
   const alive=s.targets.some(t=>t.hp>0);
   if(!alive&&s.toSpawn<=0){shooterStageClear(s);return;}
-  if(s.ammo<=0&&!s.shots.length&&alive){this.newBuild(s);toast('Out of interferon: translate another missile. The virions hold back while you work.',4);}};
+  if(s.ammo<=0&&!s.shots.length&&alive){if(typeof EMBED!=='undefined'&&EMBED){s.ammo+=12;toast('The ribosome keeps reading that mRNA: 12 more interferon!',2.5);updateHUD();}else{this.newBuild(s);toast('Out of interferon: translate another missile. The virions hold back while you work.',4);}}};
  function drawVirion(t){const q=shProj(t.lx,t.z),sz=q.s*t.size,art=atlases.miniphage?.[Math.floor(t.ph*4)%2],cy=q.y-26*sz,g=ctx;
   g.globalAlpha=Math.min(1,(1-t.z)*2.4+.45);
   // a soft glow under each virion so it reads against the tunnel

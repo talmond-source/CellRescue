@@ -9,7 +9,7 @@
 const ARCADE={};
 function arcadeKey(){return ranger.id+':'+zone;}
 function arcadeOops(s,amt,why,x,y){s.virus=Math.min(1,(s.virus||0)+amt);s.mistakes=(s.mistakes||0)+1;s.combo=0;s.comboT=0;shake=Math.max(shake,6);
- s.fx.push({kind:'flash',t:0,dur:.3,color:'#ff2d55'});tone(120,.22,'sawtooth',.03);if(x!==undefined)s.fx.push({kind:'pop',x,y,t:0,dur:1,txt:'✗',color:'#ff8fa6',big:true});toast(why,2.6);
+ s.fx.push({kind:'flash',t:0,dur:.3,color:'#ff2d55'});tone(120,.22,'sawtooth',.03);if(x!==undefined)s.fx.push({kind:'pop',x,y,t:0,dur:1,txt:'✗',color:'#ff8fa6',big:true});if(why)toast(why,2.6);
  if(s.virus>=1){run.retries++;s.rewinds=(s.rewinds||0)+1;s.virus=0;world.rewind=1.4;s.def.rewind(s);toast('◀◀ REWIND · The virus meter filled up. Try that stage again!',4);}}
 function arcadeGood(s,x,y,color,pts){shfxKill(s,x,y,color,pts);s.virus=Math.max(0,(s.virus||0)-.03);}
 function arcadeMeter(s,x=W-180,y=36){const v=s.virus||0,hot=v>.7&&Math.sin(clock*12)>0;rect('#06101ecc',x,y,170,20);text('VIRUS',x+8,y+14,8,hot?'#ffffff':'#ff9aa8');rect('#26364f',x+52,y+6,110,8);rect(hot?'#ff2d55':'#ff5d78',x+52,y+6,110*v,8);}

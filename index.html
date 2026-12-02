@@ -3011,7 +3011,7 @@ tdFloor=function(c0,c1,speck){if(ranger?.id==='lysosome')return tdfxCytosolFloor
 const ARCADE={};
 function arcadeKey(){return ranger.id+':'+zone;}
 function arcadeOops(s,amt,why,x,y){s.virus=Math.min(1,(s.virus||0)+amt);s.mistakes=(s.mistakes||0)+1;s.combo=0;s.comboT=0;shake=Math.max(shake,6);
- s.fx.push({kind:'flash',t:0,dur:.3,color:'#ff2d55'});tone(120,.22,'sawtooth',.03);if(x!==undefined)s.fx.push({kind:'pop',x,y,t:0,dur:1,txt:'✗',color:'#ff8fa6',big:true});toast(why,2.6);
+ s.fx.push({kind:'flash',t:0,dur:.3,color:'#ff2d55'});tone(120,.22,'sawtooth',.03);if(x!==undefined)s.fx.push({kind:'pop',x,y,t:0,dur:1,txt:'✗',color:'#ff8fa6',big:true});if(why)toast(why,2.6);
  if(s.virus>=1){run.retries++;s.rewinds=(s.rewinds||0)+1;s.virus=0;world.rewind=1.4;s.def.rewind(s);toast('◀◀ REWIND · The virus meter filled up. Try that stage again!',4);}}
 function arcadeGood(s,x,y,color,pts){shfxKill(s,x,y,color,pts);s.virus=Math.max(0,(s.virus||0)-.03);}
 function arcadeMeter(s,x=W-180,y=36){const v=s.virus||0,hot=v>.7&&Math.sin(clock*12)>0;rect('#06101ecc',x,y,170,20);text('VIRUS',x+8,y+14,8,hot?'#ffffff':'#ff9aa8');rect('#26364f',x+52,y+6,110,8);rect(hot?'#ff2d55':'#ff5d78',x+52,y+6,110*v,8);}
@@ -3338,25 +3338,27 @@ ARCADE['cytoplasm:1']=arcadeBase({
    Generous timing: it is about the pairing rule, not reflexes. Mini-boss: the Mutagen, a corrupted
    stretch that comes in fast bursts; every correct pair damages it. */
 const DNA_HIT=150,DNA_Y=150,DNA_KEYS={KeyE:'C',KeyX:'G',KeyZ:'T',Space:'A'},DNA_PAIR={A:'T',T:'A',G:'C',C:'G'},DNA_COL={A:'#3ddc84',T:'#ff5d78',G:'#4aa8ff',C:'#ffc83d'};
+/* One long wave (Tom: three waves was too long). The strand speeds up as you go: gap and speed ramp from the first value
+   to the second as the pairs fill in. Clearing it finishes the mission's three stage slots at once (dnaFinish). */
 const DNA_STAGES=[
- {goal:16,gap:1.25,speed:95,guide:['STAGE 1 · MATCH THE PARTNER','When a base reaches the ring, press its partner. A ↔ T, G ↔ C.','Your four buttons are the four bases (see the diamond on screen).']},
- {goal:22,gap:.95,speed:120,guide:['STAGE 2 · COPYING SPEED','The strand speeds up. Same rule: A with T, G with C.','Missed one? The repair crew lets it slide. Just keep pairing.']},
- {goal:0,gap:.8,speed:135,boss:true,guide:['STAGE 3 · MINI-BOSS: THE MUTAGEN','A corrupted stretch of DNA is trying to copy itself.','Every correct pair damages it. 24 correct pairs fixes the whole stretch!']}];
+ {goal:36,gap:[1.2,.78],speed:[95,138],guide:['MATCH THE PARTNER','When a base reaches the ring, press its partner. A ↔ T, G ↔ C.','The strand speeds up as you copy. Missed one? Keep pairing!']}];
+function dnaRamp(s,key){const st=DNA_STAGES[0],k=Math.min(1,(s.done||0)/st.goal);return st[key][0]+(st[key][1]-st[key][0])*k;}
+function dnaFinish(s){setTimeout(()=>{if(world.shooter!==s||s.phase!=='fight')return;world.cells.forEach((c,i)=>{if(i<2&&c&&!c.taken){c.taken=true;c.hidden=false;run.score+=300;}});s.stage=2;shooterStageClear(s);},600);}
 ARCADE['dna:0']=arcadeBase({
  controls:'Arcade mode! When a base reaches the ring, press its partner: A pairs with T, G pairs with C. Each of the four action buttons is a base, shown in the diamond on screen.',
  line:'Mitosis is copying broken code. I fix the code first: every base gets its true partner.',
- setup(s){s.notes=[];s.done=0;s.next=.8;s.t0=s.t;s.boss=DNA_STAGES[s.stage].boss?{hp:24,max:24,hurt:0}:null;s.hits=[];},
+ setup(s){s.notes=[];s.done=0;s.next=.8;s.t0=s.t;s.boss=null;s.hits=[];},
  control(s){for(const [code,b] of Object.entries(DNA_KEYS))if(taps.has(code))this.hit(s,b);
   if(s.held&&s.pointer&&s.tapT!==s.t){/* tapping the on-screen diamond also works */const d=[['C',0,-1],['G',-1,0],['T',1,0],['A',0,1]].find(([,dx,dy])=>Math.hypot(s.aim.x-(W-90+dx*34),s.aim.y-(H-96+dy*34))<18);if(d&&!s.tapLock){s.tapLock=true;this.hit(s,d[0]);}}if(!s.held)s.tapLock=false;},
  hit(s,base){s.act=.15;const n=s.notes.filter(n=>!n.done&&Math.abs(n.x-DNA_HIT)<46).sort((a,b)=>Math.abs(a.x-DNA_HIT)-Math.abs(b.x-DNA_HIT))[0];
   if(!n){tone(300,.04,'triangle',.015);return;}
   if(DNA_PAIR[n.b]===base){n.done='ok';n.got=base;s.done++;arcadeGood(s,DNA_HIT,DNA_Y-40,DNA_COL[base],30);tone({A:523,T:587,G:659,C:784}[base],.09,'triangle');
    const b=s.boss;if(b){b.hp--;b.hurt=.15;if(b.hp<=0){b.dead=true;s.fx.push({kind:'pop',x:W/2,y:110,t:0,dur:1.6,txt:'THE MUTAGEN IS REPAIRED!',color:'#c6ffb0',big:true});shfxKill(s,W/2,DNA_Y,'#7cff6b',400);arcadeClear(s);}}
-   else if(s.done>=DNA_STAGES[s.stage].goal)arcadeClear(s);}
-  else{n.done='bad';n.got=base;arcadeOops(s,.07,n.b+' pairs with '+DNA_PAIR[n.b]+', not '+base+'. (A ↔ T, G ↔ C)',DNA_HIT,DNA_Y-40);}},
- update(s,dt){if(s.phase!=='fight')return;arcadeTick(s,dt);const st=DNA_STAGES[s.stage];if(s.boss&&s.boss.dead)return;
-  s.next-=dt;if(s.next<=0&&(!st.goal||s.done<st.goal)){const burstGap=s.boss&&(Math.floor(s.t)%6<2)?.55:1;s.next=st.gap*burstGap;s.notes.push({b:'ATGC'[(Math.random()*4)|0],x:W+20,done:'',t:0});}
-  for(const n of s.notes){n.x-=st.speed*dt;if(n.done)n.t+=dt;if(!n.done&&n.x<DNA_HIT-48){n.done='miss';s.virus=Math.min(1,s.virus+.03);s.combo=0;s.fx.push({kind:'pop',x:DNA_HIT-30,y:DNA_Y+50,t:0,dur:.8,txt:n.b+' ↔ '+DNA_PAIR[n.b],color:'#ffd9a0'});}}
+   else if(s.done>=DNA_STAGES[0].goal)dnaFinish(s);}
+  else{n.done='bad';n.got=base;arcadeOops(s,.07,null,DNA_HIT,DNA_Y-40);}}, // no pop-up hint: it covered the bases being read; the red base and ✗ show the miss
+ update(s,dt){if(s.phase!=='fight')return;arcadeTick(s,dt);const st=DNA_STAGES[0];if(s.boss&&s.boss.dead)return;
+  s.next-=dt;if(s.next<=0&&(!st.goal||s.done<st.goal)){const burstGap=s.boss&&(Math.floor(s.t)%6<2)?.55:1;s.next=dnaRamp(s,'gap')*burstGap;s.notes.push({b:'ATGC'[(Math.random()*4)|0],x:W+20,done:'',t:0});}
+  const spd=dnaRamp(s,'speed');for(const n of s.notes){n.x-=spd*dt;if(n.done)n.t+=dt;if(!n.done&&n.x<DNA_HIT-48){n.done='miss';s.virus=Math.min(1,s.virus+.03);s.combo=0;s.fx.push({kind:'pop',x:DNA_HIT-30,y:DNA_Y+50,t:0,dur:.8,txt:n.b+' ↔ '+DNA_PAIR[n.b],color:'#ffd9a0'});}}
   s.notes=s.notes.filter(n=>n.x>-30);
   },
  draw(s){const g=ctx;s.notes=s.notes||[];arcadeBackdrop('rgba(20,16,4,.5)');const b=s.boss;
@@ -3374,8 +3376,8 @@ ARCADE['dna:0']=arcadeBase({
   const cx=W-90,cy=H-96;[['C',0,-1,'USE'],['G',-1,0,'BLASTER'],['T',1,0,'ATTACK'],['A',0,1,'JUMP']].forEach(([bs,dx,dy,lab])=>{const x=cx+dx*34,y=cy+dy*34;g.fillStyle=DNA_COL[bs];g.beginPath();g.arc(x,y,16,0,7);g.fill();text(bs,x,y+5,13,'#08101c','center');text(lab,x,y+(dy>0?28:dy<0?-20:28),6,'#cfe4f0','center');});
   text('A ↔ T   G ↔ C',cx,cy+74,9,'#ffe9a8','center');
   if(b&&!b.dead&&s.phase==='fight')arcadeBossBar('THE MUTAGEN',b.hp,b.max);
-  arcadeFrame(s,DNA_STAGES,'#ffc83d',s.stage<2?'Pairs '+(s.done||0)+'/'+DNA_STAGES[Math.min(2,s.stage)].goal:'');},
- hud:s=>s.stage<2?'Pairs '+(s.done||0)+'/'+DNA_STAGES[Math.min(2,s.stage)].goal:'Boss'});
+  arcadeFrame(s,[DNA_STAGES[0],DNA_STAGES[0],DNA_STAGES[0]],'#ffc83d',s.stage<1?'Pairs '+(s.done||0)+'/'+DNA_STAGES[0].goal:'');},
+ hud:s=>s.stage<1?'Pairs '+(s.done||0)+'/'+DNA_STAGES[0].goal:''});
 
 /* ---------- Story bosses: the viral DNA dragon ----------
    Nucleus: drive the dragon out of the genome. Hit its head when it dives low; at half strength it shields

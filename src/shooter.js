@@ -15,7 +15,7 @@ function shooterSetup(w){const def=SHOOTERS[ranger.id];if(!def)return false;
  w.arenas=[];w.platforms=[];w.gaps=[];
  w.shooter={def,kind:ranger.id,stage:0,phase:'intro',aim:{x:320,y:190},targets:[],shots:[],fx:[],breaches:0,ammo:0,t:0,mistakes:0,hold:{},beam:null};
  w.mode={line:def.line,hud:()=>shooterHUD()};shooterPointer();def.stageIntro(w.shooter,0);return true;}
-function shooterHUD(){const s=world.shooter;if(!s)return '';return 'Stage '+Math.min(3,s.stage+1)+'/3'+(s.def.hud?' · '+s.def.hud(s):'');}
+function shooterHUD(){const s=world.shooter;if(!s)return '';const N=s.def.stages||3;if(N===1)return s.def.hud?s.def.hud(s):'';return 'Stage '+Math.min(N,s.stage+1)+'/'+N+(s.def.hud?' · '+s.def.hud(s):'');}
 
 /* pointer: aim follows the mouse; a click or a tap fires (or picks on the codon wheel) */
 let shPointerOn=false;
@@ -36,9 +36,10 @@ function shooterStep(dt){const s=world.shooter;s.t+=dt;
  s.def.update(s,dt);s.hudT=(s.hudT||0)-dt;if(s.hudT<=0){s.hudT=.25;updateHUD();}
  for(const f of s.fx)f.t+=dt;s.fx=s.fx.filter(f=>f.t<f.dur);
  for(const m of particles){m.life-=dt;m.x+=m.vx*dt;m.y+=m.vy*dt;m.vy+=250*dt;}particles=particles.filter(m=>m.life>0);shake=Math.max(0,shake-dt*22);}
-function shooterStageClear(s){const c=world.cells[s.stage];if(c&&!c.taken){c.taken=true;c.hidden=false;run.score+=300;const [name,,fact]=MOLECULES[ranger.id][zone];toast(name+' '+(s.stage+1)+'/3 — '+fact,4);}
+function shooterStageClear(s){const N=s.def.stages||3;const c=world.cells[s.stage];if(c&&!c.taken){c.taken=true;c.hidden=false;run.score+=300;const [name,,fact]=MOLECULES[ranger.id][zone];toast(name+' '+(s.stage+1)+'/3 — '+fact,4);}
+ if(s.stage+1>=N)for(const r of world.cells)if(r&&!r.taken){r.taken=true;r.hidden=false;run.score+=300;}   // short missions (stages:1) hand over every sample at the end
  tone(660,.2,'triangle');s.stage++;s.targets=[];s.shots=[];s.breaches=0;
- if(s.stage>=3){s.phase='station';toast('All three stages clear! Fire (or press E) to run the station bio-scan.',5);}else{s.phase='card';s.def.stageIntro(s,s.stage);}updateHUD();}
+ if(s.stage>=N){s.phase='station';toast((N===3?'All three stages clear!':'Line complete!')+' Fire (or press E) to run the station bio-scan.',5);}else{s.phase='card';s.def.stageIntro(s,s.stage);}updateHUD();}
 function shooterBreach(s,why){s.breaches++;shake=8;s.fx.push({kind:'flash',t:0,dur:.35,color:'#ff2d55'});tone(110,.25,'sawtooth',.03);
  if(s.breaches>=3){run.retries++;s.def.rewind(s);s.breaches=0;world.rewind=1.4;toast('◀◀ REWIND — '+why,5);}else toast('Breach '+s.breaches+'/3 — '+why,3);updateHUD();}
 
@@ -55,7 +56,7 @@ function shooterDraw(){const s=world.shooter;s.def.draw(s);
  // breaches and stage pips
  if(s.phase!=='build'){rect('#06101ecc',8,H-30,s.def.noBreach?72:206,22);for(let i=0;i<3;i++){ctx.strokeStyle='#9fffea';ctx.lineWidth=2;ctx.beginPath();ctx.arc(22+i*20,H-19,6,0,7);ctx.stroke();if(world.cells[i]?.taken){ctx.fillStyle=ranger.color;ctx.fill();}}
  if(!s.def.noBreach){text('BREACH',92,H-15,8,'#ffb0c0');for(let i=0;i<3;i++)rect(i<s.breaches?'#ff2d55':'#26364f',140+i*22,H-23,16,8);}}
- if(s.phase==='station'){shooterCard(['ALL THREE STAGES CLEAR','Fire, tap or press E to run the station bio-scan.'],'#9effc4');}
+ if(s.phase==='station'){shooterCard([(s.def.stages||3)===3?'ALL THREE STAGES CLEAR':'LINE COMPLETE','Fire, tap or press E to run the station bio-scan.'],'#9effc4');}
  if(world.rewind>0){world.rewind-=1/60;const k=world.rewind/1.4;ctx.fillStyle='rgba(20,10,40,'+(.35*k)+')';ctx.fillRect(0,0,W,H);text('◀◀ REWIND',W/2,H/2-30,22,'#ffffff','center');}}
 function shooterCard(lines,color,y=110){const w=Math.max(...lines.map((l,i)=>(i?7.2:10)*l.length))+40,h=30+lines.length*18;rect('#06101ef0',W/2-w/2,y,w,h);rect(color,W/2-w/2,y,w,3);lines.forEach((l,i)=>text(l,W/2,y+26+i*18,i?9:12,i?'#e8f6ff':color,'center'));}
 function wrapText(str,max){const out=[''];for(const w of str.split(' ')){if((out.at(-1)+' '+w).trim().length>max)out.push(w);else out[out.length-1]=(out.at(-1)+' '+w).trim();}return out;}

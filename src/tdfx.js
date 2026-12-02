@@ -82,20 +82,21 @@ tdFloor=function(c0,c1,speck){if(ranger?.id==='lysosome')return tdfxCytosolFloor
  function halo(s){const g=ctx,{x,y,rIn,rOut}=RING,pulse=.5+.5*Math.sin(clock*2.2),gr=g.createRadialGradient(x,y,rIn-20,x,y,rOut+40);gr.addColorStop(0,'rgba(255,200,120,0)');gr.addColorStop(.55,'rgba(255,200,120,'+(.18+.12*pulse)+')');gr.addColorStop(1,'rgba(255,200,120,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,rOut+40,0,7);g.fill();
   for(const q of TDFX.atp){const px=x+Math.cos(q.a)*q.r,py=y+Math.sin(q.a)*q.r*.9,al=clamp(1-(q.r-rOut)/260,0,1);g.globalAlpha=al;g.fillStyle='#ffe066';g.beginPath();g.arc(px,py,3,0,7);g.fill();g.fillStyle='#fff';g.fillRect(px-1,py-1,2,2);g.strokeStyle='rgba(255,224,102,.5)';g.lineWidth=2;g.beginPath();g.moveTo(px,py);g.lineTo(px-Math.cos(q.a)*10,py-Math.sin(q.a)*9);g.stroke();}g.globalAlpha=1;}
  M.draw=function(s){const g=ctx;cristae();halo(s);this.drawRing(s);
-  if(s.phase==='card'){const st=MITO_STAGES[s.stage];rect('#050c1aee',90,70,460,150);rect('#ffb470',90,70,460,3);text('STAGE '+(s.stage+1)+' OF 3 · '+st.guide[0],320,96,11,'#ffd2a0','center');st.guide.slice(1).forEach((l,i)=>text(l,320,126+i*18,9,'#e8f6ff','center'));text('Press Z, tap or click to start',320,196,9,'#ffb470','center');return;}
+  if(s.phase==='card'){const st=MITO_STAGES[Math.min(MITO_STAGES.length-1,s.stage)];rect('#050c1aee',70,64,500,168);rect('#ffb470',70,64,500,3);text(st.guide[0],320,90,11,'#ffd2a0','center');st.guide.slice(1).forEach((l,i)=>text(l,320,120+i*18,9,'#e8f6ff','center'));text('Press Z, tap or click to start',320,212,9,'#ffb470','center');return;}
   if(!s.p)return;const p=s.p,ents=[];
   for(const v of s.vir){if(v.hp<=0)continue;
    if(v.state==='fly'){const k=v.fly,sx=v.x+Math.cos(v.a)*140*k,sy=v.y+Math.sin(v.a)*140*k-120*k;g.fillStyle='#00000066';g.beginPath();g.ellipse(v.x,v.y,14*(1-k*.5),5,0,0,7);g.fill();g.strokeStyle='rgba(255,80,110,'+(.6*(1-k))+')';g.lineWidth=1.5;g.beginPath();g.arc(v.x,v.y,10+12*k,0,7);g.stroke();
-    ents.push({y:sy,d:()=>{const gl=g.createRadialGradient(sx,sy-20,2,sx,sy-20,30);gl.addColorStop(0,'rgba(190,120,255,.5)');gl.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gl;g.beginPath();g.arc(sx,sy-20,30,0,7);g.fill();tdEnemy('miniphage',3,sx,sy,1,v.boss?.78:.56);}});continue;}
+    ents.push({y:sy,d:()=>{const gl=g.createRadialGradient(sx,sy-20,2,sx,sy-20,30);gl.addColorStop(0,'rgba(190,120,255,.5)');gl.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gl;g.beginPath();g.arc(sx,sy-20,30,0,7);g.fill();tdEnemy('miniphage',3,sx,sy,1,v.boss?1.05:.56);}});continue;}
    ents.push({y:v.y,d:()=>{const gl=g.createRadialGradient(v.x,v.y-18,2,v.x,v.y-18,v.boss?40:28);gl.addColorStop(0,v.state==='on'?'rgba(255,60,90,.45)':'rgba(190,120,255,.35)');gl.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gl;g.beginPath();g.arc(v.x,v.y-18,v.boss?40:28,0,7);g.fill();
-    tdEnemy('miniphage',v.state==='on'?2+Math.floor(v.walk)%2:0,v.x,v.y,v.x<RING.x?1:-1,v.boss?.78:.56,v.hurt>0?.5:1);
-    if(v.state==='on'){g.strokeStyle='rgba(255,60,90,'+(.5+.4*Math.sin(clock*10))+')';g.lineWidth=2;g.beginPath();g.arc(v.x,v.y,14,0,7);g.stroke();for(let i=0;i<3;i++){const a=clock*6+i*2.1;rect('#ff5d78',v.x+Math.cos(a)*9-1,v.y+Math.sin(a)*4-1,2,2);}}
-    if(v.boss){rect('#17233c',v.x-16,v.y-66,32,3);rect('#ff5d78',v.x-16,v.y-66,32*v.hp/4,3);}}});}
+    tdEnemy('miniphage',v.state==='on'?2+Math.floor(v.walk)%2:0,v.x,v.y,v.x<RING.x?1:-1,v.boss?1.05:.56,v.hurt>0?.5:1);
+    if(v.state==='on'){g.strokeStyle='rgba(255,60,90,'+(.5+.4*Math.sin(clock*10))+')';g.lineWidth=2;g.beginPath();g.arc(v.x,v.y,v.boss?24:14,0,7);g.stroke();for(let i=0;i<3;i++){const a=clock*6+i*2.1;rect('#ff5d78',v.x+Math.cos(a)*9-1,v.y+Math.sin(a)*4-1,2,2);}}
+    }});}
   ents.push({y:p.y,d:()=>tdRanger(p.x,p.y,p.face,p.act>0?(p.act>.22?4:p.act>.12?6:7):(keys.size||s.held?[1,2,3][Math.floor(p.walk)%3]:0),.62)});
   ents.sort((a,b)=>a.y-b.y).forEach(e=>e.d());
   if(p.act>.1&&p.act<.24){g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=3;g.beginPath();g.arc(p.x+p.face*20,p.y-24,22,p.face>0?-1:Math.PI-.6,p.face>0?.6:Math.PI+1);g.stroke();}
   for(const f of s.fx)if(f.kind==='shock'){const k=f.t/f.dur;g.strokeStyle='rgba(255,211,107,'+(1-k)+')';g.lineWidth=4*(1-k)+1;g.beginPath();g.arc(f.x,f.y,8+60*k,0,7);g.stroke();}
   shfxPops(s);
+  const big=s.vir.find(v=>v.boss&&v.hp>0&&v.state!=='fly');if(big)arcadeBossBar('GIANT HACKER',big.hp,big.max);
   const k=clamp(this.atp(s),0,1);rect('#06101ecc',W-236,H-30,228,22);text('ATP →',W-228,H-15,8,'#ffd2a0');text('CELL',W-190,H-15,8,'#9effc4');rect('#ff5d78',W-156,H-23,110,8);rect('#9effc4',W-156,H-23,110*k,8);text('VIRUS',W-42,H-15,8,'#ffb0c0');
   if(s.held)shooterCrosshair(s,'#ffd2a0');};
 })();

@@ -36,14 +36,14 @@ function tdFloats(s) { for (const f of s.fx) if (f.kind === 'float') { const k =
 const LYSO_STAGES = [
  { target: 30, rivals: 0, debris: 22, big: 2, mid: 5, guide: ['THE CLEANUP CREW', 'You are a lysosome. Roll over debris to engulf and digest it.', 'Small pieces first: you can only swallow things smaller than you.'] },
  { target: 38, rivals: 2, debris: 24, big: 3, mid: 6, guide: ['OTHER LYSOSOMES', 'Other lysosomes are cleaning up too, and lysosomes can fuse.', 'Bigger than you (red ring)? Stay away. Smaller (green)? You absorb it.'] },
- { target: 46, rivals: 3, debris: 26, big: 5, mid: 7, guide: ['THE BIG CLEANUP', 'Whole dead bacteria are lying around. Grow big enough to digest them.', 'Z gives a quick burst of speed.'] }];
+ { target: 46, rivals: 3, debris: 26, big: 5, mid: 7, guide: ['THE BIG CLEANUP', 'Whole dead bacteria are lying around. Grow big enough to digest them.', 'The bigger you get, the slower you move, so plan your route.'] }];
 const DEBRIS = [
  [{ key: 'oldProtein', name: 'worn-out protein', made: 'amino acids' }, { key: 'oldDNA', name: 'broken DNA', made: 'nucleotides' }, { key: 'oldMembrane', name: 'old membrane', made: 'fatty acids' }],
  [{ key: 'mito', name: 'worn-out mitochondrion', made: 'recycled parts' }],
  [{ key: 'bacterium', name: 'dead bacterium', made: 'building blocks' }]];
 SHOOTERS.lysosome = {
  noBreach: true,
- controls: 'Top-down mode! Move with the arrow keys (or hold a finger on the screen). Z gives a burst of speed.',
+ controls: 'Top-down mode! Move with the arrow keys (or hold a finger on the screen).',
  line: 'Cell death everywhere! Pieces of dead bacteria and worn-out parts litter the cell. You are a lysosome: engulf debris to digest it and grow. Other lysosomes are hungry too, and a bigger one can fuse with you and take half your load.',
  stageIntro(s) { s.phase = 'card'; },
  begin(s) { s.phase = 'fight'; this.setup(s); },
@@ -62,10 +62,10 @@ SHOOTERS.lysosome = {
  makeRival(s, i) { const side = i % 4; return { x: [30, W - 30, 320, 320][side], y: [190, 190, 50, H - 30][side], r: 13 + i * 3 + s.stage * 2, tx: 320, ty: 190, t: 0, seed: i, gone: 0 }; },
  control(s, dt) {
   const p = s.p, [mx, my] = tdInput(s, p.r * .6); p.cool = Math.max(0, p.cool - dt); p.dash = Math.max(0, p.dash - dt); p.hurt = Math.max(0, p.hurt - dt);
-  const sp = (190 - p.r * 1.6) * (p.dash > 0 ? 2.2 : 1);
+  const sp = (190 - p.r * 1.6) * 1.5;   // 50% faster than before, with no speed burst
   p.x = clamp(p.x + mx * sp * dt, p.r, W - p.r); p.y = clamp(p.y + my * sp * dt, 34 + p.r, H - 6 - p.r); if (mx) p.face = mx > 0 ? 1 : -1; if (mx || my) p.walk += dt * 9;
  },
- press(s) { const p = s.p; if (s.phase !== 'fight' || p.cool > 0) return; p.dash = .28; p.cool = 1.2; tone(380, .08, 'triangle'); burst(p.x, p.y, '#ff9ab8', 8); },
+ press() {},   // no speed burst any more: the lysosome is just faster
  grow(p, r) { p.r = Math.sqrt(p.r * p.r + r * r * .55); },
  update(s, dt) {
   if (s.phase !== 'fight') return; const p = s.p, st = LYSO_STAGES[s.stage];
@@ -192,18 +192,17 @@ SHOOTERS.smoother = {
 
 /* ======================= MITOCHONDRIA: defend the mtDNA ring ======================= */
 const RING = { x: 320, y: 194, rIn: 92, rOut: 152 }, SEGS = 12;
+/* one longer stage (stages:1): the virions come faster and faster, then a giant hacker virion as the mini-boss */
 const MITO_STAGES = [
- { count: 6, every: 2.6, hp: 2, guide: ['MITOCHONDRIA HAVE THEIR OWN DNA', 'A small, circular chromosome: 37 genes, many for making ATP.', 'It is circular because mitochondria were once free-living bacteria.'] },
- { count: 10, every: 1.8, hp: 2, guide: ['THE HACK', 'Virions are landing on the ring to rewrite it so its ATP feeds them.', 'Punch them off (Z) before a section turns fully red.'] },
- { count: 14, every: 1.35, hp: 2, boss: 2, guide: ['FULL ASSAULT', 'Big "hacker" virions take four hits.', 'If four sections get hacked, the mitochondrion switches sides: rewind.'] }];
+ { count: 14, every: [2.4, 1.8], hp: 2, mini: 7, guide: ['DEFEND THE mtDNA RING', 'Mitochondria have their own small, circular DNA: 37 genes, many for ATP.', 'Virions land on it to hack it. Punch them off (Z) before a section turns red.', 'Hold out to the end: a GIANT HACKER virion is coming.'] }];
 SHOOTERS.mito = {
- noBreach: true,
+ noBreach: true, stages: 1,
  controls: 'Top-down mode! Run around the ring with the arrow keys (or hold a finger on the screen) and punch with Z.',
  line: 'This virus is relentless! It is going after the mitochondria too, trying to hack their DNA so they power the virus instead of the cell. Defend the ring!',
  stageIntro(s) { s.phase = 'card'; },
  begin(s) { s.phase = 'fight'; this.setup(s); },
  rewind(s) { this.setup(s); },
- setup(s) { const st = MITO_STAGES[s.stage]; s.p = { x: RING.x, y: RING.y + (RING.rIn + RING.rOut) / 2, face: 1, walk: 0, act: 0, hit: false }; s.seg = new Array(SEGS).fill(0); s.hacked = new Array(SEGS).fill(false); s.vir = []; s.toSpawn = st.count; s.spawnT = .8; s.bosses = st.boss || 0; },
+ setup(s) { const st = MITO_STAGES[s.stage] || MITO_STAGES[0]; s.p = { x: RING.x, y: RING.y + (RING.rIn + RING.rOut) / 2, face: 1, walk: 0, act: 0, hit: false }; s.seg = new Array(SEGS).fill(0); s.hacked = new Array(SEGS).fill(false); s.vir = []; s.toSpawn = st.count; s.spawnT = .8; s.mini = st.mini ? 1 : 0; s.escortT = 0; },
  polar(x, y) { return [Math.atan2(y - RING.y, x - RING.x), Math.hypot(x - RING.x, y - RING.y)]; },
  control(s, dt) {
   const p = s.p, [mx, my] = tdInput(s, 30); p.act = Math.max(0, p.act - dt);
@@ -217,21 +216,27 @@ SHOOTERS.mito = {
  update(s, dt) {
   if (s.phase !== 'fight' || !s.p) return; const p = s.p, st = MITO_STAGES[s.stage];
   if (p.act > 0 && !p.hit && p.act < .2) { p.hit = true; for (const v of s.vir) { if (v.hp <= 0 || v.state === 'fly') continue; const dx = v.x - p.x, dy = v.y - p.y; if (Math.hypot(dx, dy) < 50 && dx * p.face > -14) { v.hp--; v.hurt = .2; burst(v.x, v.y - 20, '#d0fff0', 10); shake = 2; const [a, r] = this.polar(v.x, v.y), na = a + (Math.random() < .5 ? -.35 : .35); v.x = RING.x + Math.cos(na) * r; v.y = RING.y + Math.sin(na) * r; v.state = 'off'; v.t = .9; if (v.hp <= 0) { burst(v.x, v.y - 20, '#ffd36b', 18); run.score += 60; tone(150, .14, 'square', .02); } } } }
-  if (s.toSpawn > 0) { s.spawnT -= dt; if (s.spawnT <= 0) { s.spawnT = st.every; s.toSpawn--; const boss = s.bosses > 0 && s.toSpawn < 4; if (boss) s.bosses--; const a = Math.random() * Math.PI * 2, mid = (RING.rIn + RING.rOut) / 2 + (Math.random() - .5) * 30; s.vir.push({ a, x: RING.x + Math.cos(a) * mid, y: RING.y + Math.sin(a) * mid, fly: 1, state: 'fly', hp: boss ? 4 : st.hp, boss, t: 0, hurt: 0, walk: 0 }); } }
+  const drop = (hp, boss) => { const a = Math.random() * Math.PI * 2, mid = (RING.rIn + RING.rOut) / 2 + (boss ? 0 : (Math.random() - .5) * 30); s.vir.push({ a, x: RING.x + Math.cos(a) * mid, y: RING.y + Math.sin(a) * mid, fly: 1, state: 'fly', hp, max: hp, boss, t: 0, hurt: 0, walk: 0 }); };
+  if (s.toSpawn > 0) { s.spawnT -= dt; if (s.spawnT <= 0) { const k = 1 - s.toSpawn / st.count; s.spawnT = st.every[0] + (st.every[1] - st.every[0]) * k; s.toSpawn--; drop(st.hp, false); } }
+  else if (s.mini && !s.vir.some(v => v.hp > 0)) { s.mini = 0; drop(st.mini, true); shake = 6; tone(90, .5, 'sawtooth', .04); toast('MINI-BOSS: a GIANT HACKER virion! It takes 7 punches. Keep knocking it off the ring!', 4); }
+  const big = s.vir.find(v => v.boss && v.hp > 0);
+  if (big && big.state !== 'fly') { s.escortT -= dt; if (s.escortT <= 0) { s.escortT = 4.5; if (s.vir.filter(v => v.hp > 0 && !v.boss).length < 1) drop(st.hp, false); } }
   for (const v of s.vir) {
    if (v.hp <= 0) continue; v.hurt = Math.max(0, v.hurt - dt); v.walk += dt * 6;
    if (v.state === 'fly') { v.fly -= dt * 1.2; if (v.fly <= 0) { v.state = 'on'; shake = 2; burst(v.x, v.y, '#c58cff', 8); } continue; }
    if (v.state === 'off') { v.t -= dt; if (v.t <= 0) v.state = 'on'; continue; }
    const [a] = this.polar(v.x, v.y), k = ((Math.floor(((a + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2) * SEGS)) % SEGS + SEGS) % SEGS; v.seg = k;
-   if (!s.hacked[k]) { s.seg[k] = Math.min(1, s.seg[k] + (v.boss ? .2 : .11) * dt); if (s.seg[k] >= 1) { s.hacked[k] = true; shake = 5; tone(100, .3, 'sawtooth', .03); toast('A section of the mtDNA was hacked! Its genes now work for the virus.', 3); } }
+   if (!s.hacked[k]) { s.seg[k] = Math.min(1, s.seg[k] + (v.boss ? .15 : .11) * dt); if (s.seg[k] >= 1) { s.hacked[k] = true; shake = 5; tone(100, .3, 'sawtooth', .03); toast('A section of the mtDNA was hacked! Its genes now work for the virus.', 3); } }
   }
   for (let k = 0; k < SEGS; k++) if (!s.hacked[k] && !s.vir.some(v => v.hp > 0 && v.state === 'on' && v.seg === k)) s.seg[k] = Math.max(0, s.seg[k] - .07 * dt);
   const hacked = s.hacked.filter(Boolean).length;
-  if (hacked >= 4) { run.retries++; world.rewind = 1.4; toast('◀◀ REWIND — the mitochondrion was hacked and now powers the virus. Knock virions off before a section turns fully red.', 5); this.setup(s); return; }
-  if (s.toSpawn <= 0 && !s.vir.some(v => v.hp > 0)) shooterStageClear(s);
+  if (hacked >= 4) { run.retries++; world.rewind = 1.4; toast('◀◀ REWIND — the mitochondrion was hacked and now powers the virus. Knock virions off before a section turns fully red.', 5);
+   const bossLeft = s.vir.some(v => v.boss && v.hp > 0); s.seg.fill(0); s.hacked.fill(false); s.vir = []; s.spawnT = 1.5;   // the ring is repaired; you lose a little ground, not the whole stage
+   if (bossLeft) s.mini = 1; else s.toSpawn = Math.min(st.count, s.toSpawn + 3); return; }
+  if (s.toSpawn <= 0 && !s.mini && !s.vir.some(v => v.hp > 0)) { s.fx.push({ kind: 'pop', x: W / 2, y: 120, t: 0, dur: 1.6, txt: 'THE RING IS SAFE!', color: '#ffd2a0', big: true }); shooterStageClear(s); }
  },
  atp(s) { let c = 0; for (let k = 0; k < SEGS; k++) c += s.hacked[k] ? 1 : s.seg[k] * .5; return 1 - c / 4; },
- hud(s) { return s.seg ? 'Hacked ' + s.hacked.filter(Boolean).length + '/4 · ATP to cell ' + Math.round(clamp(this.atp(s), 0, 1) * 100) + '%' : ''; },
+ hud(s) { return s.seg ? (s.toSpawn > 0 ? 'Virions ' + (MITO_STAGES[0].count - s.toSpawn) + '/' + MITO_STAGES[0].count + ' · ' : s.mini || s.vir.some(v => v.boss && v.hp > 0) ? 'Mini-boss · ' : '') + 'Hacked ' + s.hacked.filter(Boolean).length + '/4 · ATP to cell ' + Math.round(clamp(this.atp(s), 0, 1) * 100) + '%' : ''; },
  drawRing(s) {
   const g = ctx, { x, y, rIn, rOut } = RING, mid = (rIn + rOut) / 2;
   // the band: base pairs across the ring between two sugar-phosphate backbones
@@ -249,11 +254,11 @@ SHOOTERS.mito = {
   // cristae folds at the screen edges: we are inside the matrix
   for (let i = 0; i < 8; i++) { const top = i % 2 === 0, x = 30 + i * 82; g.fillStyle = '#f6b46e'; g.globalAlpha = .35; g.beginPath(); g.ellipse(x, top ? 0 : H, 13, 46, 0, 0, 7); g.fill(); g.globalAlpha = 1; }
   this.drawRing(s);
-  if (s.phase === 'card') { const st = MITO_STAGES[s.stage]; rect('#050c1aee', 90, 70, 460, 150); rect('#ffb470', 90, 70, 460, 3); text('STAGE ' + (s.stage + 1) + ' OF 3 · ' + st.guide[0], 320, 96, 11, '#ffd2a0', 'center'); st.guide.slice(1).forEach((l, i) => text(l, 320, 126 + i * 18, 9, '#e8f6ff', 'center')); text('Press Z, tap or click to start', 320, 196, 9, '#ffb470', 'center'); return; }
+  if (s.phase === 'card') { const st = MITO_STAGES[Math.min(MITO_STAGES.length - 1, s.stage)]; rect('#050c1aee', 70, 64, 500, 168); rect('#ffb470', 70, 64, 500, 3); text(st.guide[0], 320, 90, 11, '#ffd2a0', 'center'); st.guide.slice(1).forEach((l, i) => text(l, 320, 120 + i * 18, 9, '#e8f6ff', 'center')); text('Press Z, tap or click to start', 320, 212, 9, '#ffb470', 'center'); return; }
   if (!s.p) return; const p = s.p;
   const ents = [];
-  for (const v of s.vir) { if (v.hp <= 0) continue; if (v.state === 'fly') { const k = v.fly, sx = v.x + Math.cos(v.a) * 140 * k, sy = v.y + Math.sin(v.a) * 140 * k - 120 * k; g.fillStyle = '#00000055'; g.beginPath(); g.ellipse(v.x, v.y, 12 * (1 - k * .5), 4, 0, 0, 7); g.fill(); ents.push({ y: sy, d: () => tdEnemy('miniphage', 3, sx, sy, 1, v.boss ? .62 : .42) }); continue; }
-   ents.push({ y: v.y, d: () => { tdEnemy('miniphage', v.state === 'on' ? 2 + Math.floor(v.walk) % 2 : 0, v.x, v.y, v.x < RING.x ? 1 : -1, v.boss ? .62 : .42, v.hurt > 0 ? .5 : 1); if (v.state === 'on') { g.strokeStyle = 'rgba(255,60,90,' + (.5 + .4 * Math.sin(clock * 10)) + ')'; g.lineWidth = 2; g.beginPath(); g.arc(v.x, v.y, 14, 0, 7); g.stroke(); } if (v.boss) { rect('#17233c', v.x - 16, v.y - 66, 32, 3); rect('#ff5d78', v.x - 16, v.y - 66, 32 * v.hp / 4, 3); } } }); }
+  for (const v of s.vir) { if (v.hp <= 0) continue; if (v.state === 'fly') { const k = v.fly, sx = v.x + Math.cos(v.a) * 140 * k, sy = v.y + Math.sin(v.a) * 140 * k - 120 * k; g.fillStyle = '#00000055'; g.beginPath(); g.ellipse(v.x, v.y, 12 * (1 - k * .5), 4, 0, 0, 7); g.fill(); ents.push({ y: sy, d: () => tdEnemy('miniphage', 3, sx, sy, 1, v.boss ? .9 : .42) }); continue; }
+   ents.push({ y: v.y, d: () => { tdEnemy('miniphage', v.state === 'on' ? 2 + Math.floor(v.walk) % 2 : 0, v.x, v.y, v.x < RING.x ? 1 : -1, v.boss ? .9 : .42, v.hurt > 0 ? .5 : 1); if (v.state === 'on') { g.strokeStyle = 'rgba(255,60,90,' + (.5 + .4 * Math.sin(clock * 10)) + ')'; g.lineWidth = 2; g.beginPath(); g.arc(v.x, v.y, v.boss ? 24 : 14, 0, 7); g.stroke(); } } }); }
   ents.push({ y: p.y, d: () => tdRanger(p.x, p.y, p.face, p.act > 0 ? (p.act > .22 ? 4 : p.act > .12 ? 6 : 7) : (keys.size || s.held ? [1, 2, 3][Math.floor(p.walk) % 3] : 0), .48) });
   ents.sort((a, b) => a.y - b.y).forEach(e => e.d());
   const k = clamp(this.atp(s), 0, 1); rect('#06101ecc', W - 236, H - 30, 228, 22); text('ATP →', W - 228, H - 15, 8, '#ffd2a0'); text('CELL', W - 190, H - 15, 8, '#9effc4'); rect('#ff5d78', W - 156, H - 23, 110, 8); rect('#9effc4', W - 156, H - 23, 110 * k, 8); text('VIRUS', W - 42, H - 15, 8, '#ffb0c0');

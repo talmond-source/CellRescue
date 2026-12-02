@@ -7,7 +7,7 @@ function arcadeTick(s,dt){s.act=Math.max(0,(s.act||0)-dt);s.comboT=Math.max(0,(s
 function arcadeFrame(s,stages,color,count){const g=ctx;arcadeMeter(s);
  if(s.phase==='fight'&&count){rect('#06101ecc',W-180,58,170,18);text(count,W-95,71,8,'#e8f6ff','center');}
  for(const f of s.fx)if(f.kind==='shock'){const k=f.t/f.dur;g.strokeStyle='rgba(255,211,107,'+(1-k)+')';g.lineWidth=4*(1-k)+1;g.beginPath();g.arc(f.x,f.y,8+60*k,0,7);g.stroke();}
- shfxPops(s);if(s.phase==='card')shooterCard(stages[Math.min(2,s.stage)].guide,color,96),text('Tap or press B to start',W/2,H-40,9,color,'center');}
+ shfxPops(s);if(s.phase==='card')shooterCard(stages[Math.min(stages.length-1,s.stage)].guide,color,96),text('Tap or press B to start',W/2,H-40,9,color,'center');}
 function arcadeClear(s){setTimeout(()=>{if(world.shooter===s&&s.phase==='fight')shooterStageClear(s);},600);}
 function arcadeMoveX(s,dt,speed,lo,hi){const p=s.p;let mx=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'));
  if(!mx&&s.held&&s.pointer&&Math.abs(s.aim.x-p.x)>8)mx=Math.sign(s.aim.x-p.x);p.x=clamp(p.x+mx*speed*dt,lo,hi);if(mx){p.face=mx;p.walk+=dt*10;}return mx;}
@@ -151,16 +151,16 @@ ARCADE['golgi:1']=arcadeBase({
    Glucose moves along an assembly line of four enzyme stations. Stand at a station and do its job:
    1 INVEST: USE twice to add two phosphates (spends 2 ATP)   2 SPLIT: ATTACK splits the 6-carbon sugar in two
    3 HARVEST: BLASTER loads NAD+ → NADH                       4 PAYOFF: JUMP to catch the 4 ATP it releases
-   Out come two pyruvate for the mitochondria. Net: 2 ATP, 2 NADH, 2 pyruvate. Mini-boss: the Siphon. */
+   Out come two pyruvate for the mitochondria. Net: 2 ATP, 2 NADH, 2 pyruvate.
+   One wave only (stages:1), no mini-boss: the Siphon code below stays but never spawns. */
 const GLY_X=[120,250,380,510],GLY_Y=214,GLY_JOB=[['INVEST','KeyE','USE ×2','+2 P (−2 ATP)'],['SPLIT','KeyZ','ATTACK','6C → 3C + 3C'],['HARVEST','KeyX','BLASTER','2 NAD⁺ → 2 NADH'],['PAYOFF','Space','JUMP','+4 ATP']];
 const GLY_STAGES=[
- {goal:4,every:[7,5.5],guide:['STAGE 1 · RUN THE LINE','Glucose stops at each enzyme station. Stand there and do its job.','INVEST: USE twice · SPLIT: ATTACK · HARVEST: BLASTER · PAYOFF: JUMP']},
- {goal:6,every:[5,3.6],guide:['STAGE 2 · RUSH HOUR','More glucose, faster. Keep every station moving.','Each glucose gives 2 pyruvate, 2 NADH and a net 2 ATP.']},
- {goal:0,every:[6,5],boss:true,guide:['STAGE 3 · MINI-BOSS: THE SIPHON','A viral siphon is stealing pyruvate for the virus factory.','ATTACK it when it reaches down. Keep the line running!']}];
+ {goal:4,every:[6.5,4.5],guide:['RUN THE LINE · 4 GLUCOSE','Glucose stops at each enzyme station. Stand there and do its job.','INVEST: USE twice · SPLIT: ATTACK · HARVEST: BLASTER · PAYOFF: JUMP']}];
 ARCADE['cytoplasm:1']=arcadeBase({
+ stages:1,
  controls:'Arcade mode! Left and right move between the enzyme stations (or tap one). Each station tells you its button: USE, ATTACK, BLASTER or JUMP.',
  line:'Glycolysis happens right here in the cytosol. I’m running the line myself: glucose in, pyruvate out, and nothing goes to the virus.',
- setup(s){s.p={x:GLY_X[0],face:1,walk:0,vy:0,y:0,ground:true};s.mol=[];s.done=0;s.spawnT=.5;s.tally={atp:0,nadh:0,pyr:0};s.boss=GLY_STAGES[s.stage].boss?{hp:10,max:10,x:560,y:-40,state:'up',t:2.4,hurt:0}:null;},
+ setup(s){s.p={x:GLY_X[0],face:1,walk:0,vy:0,y:0,ground:true};s.mol=[];s.done=0;s.spawnT=.5;s.tally={atp:0,nadh:0,pyr:0};s.boss=(GLY_STAGES[s.stage]||{}).boss?{hp:10,max:10,x:560,y:-40,state:'up',t:2.4,hurt:0}:null;},
  station(s){return GLY_X.findIndex(x=>Math.abs(x-s.p.x)<36);},
  control(s,dt){const p=s.p;let mx=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'));if(!mx&&s.held&&s.pointer&&Math.abs(s.aim.x-p.x)>10)mx=Math.sign(s.aim.x-p.x);
   p.x=clamp(p.x+mx*220*dt,40,W-40);if(mx){p.face=mx;p.walk+=dt*10;}else{const n=GLY_X.reduce((a,x)=>Math.abs(x-p.x)<Math.abs(a-p.x)?x:a,GLY_X[0]);if(Math.abs(n-p.x)<30)p.x+=(n-p.x)*Math.min(1,dt*10);}
@@ -176,7 +176,7 @@ ARCADE['cytoplasm:1']=arcadeBase({
   if(st===3){s.tally.atp+=4;s.fx.push({kind:'pop',x:GLY_X[3],y:GLY_Y-70,t:0,dur:.8,txt:'+4 ATP',color:'#ffd36b'});for(let i=0;i<6;i++)particles.push({x:GLY_X[3],y:GLY_Y-40,vx:(Math.random()-.5)*160,vy:-120-Math.random()*80,life:.6,max:.6,color:'#ffd36b'});}
   if(st===1)s.fx.push({kind:'pop',x:GLY_X[1],y:GLY_Y-60,t:0,dur:.8,txt:'6C → 3C + 3C',color:'#ffe0f0'});
   m.stage=st+1;m.wait=false;arcadeGood(s,GLY_X[st],GLY_Y-40,['#ffd36b','#ff9ad9','#9fe8ff','#ffd36b'][st],30);},
- update(s,dt){if(s.phase!=='fight')return;arcadeTick(s,dt);const st=GLY_STAGES[s.stage],k=st.goal?Math.min(1,s.done/st.goal):.5;const p=s.p;
+ update(s,dt){if(s.phase!=='fight'||!GLY_STAGES[s.stage])return;arcadeTick(s,dt);const st=GLY_STAGES[s.stage],k=st.goal?Math.min(1,s.done/st.goal):.5;const p=s.p;
   s.spawnT-=dt;if(s.spawnT<=0&&s.mol.filter(m=>m.stage===0).length<2){s.spawnT=lerpN(st.every[0],st.every[1],k);s.mol.push({x:-20,stage:0,at:-1,wait:false,p:0,ph:0,gone:false,t:0});}
   for(const m of s.mol){m.ph+=dt;if(m.gone){m.t+=dt;m.x+=120*dt;continue;}
    if(m.wait){m.t+=dt;if(m.t>12&&!m.warned){m.warned=true;s.virus=Math.min(1,s.virus+.05);toast('Glucose is piling up at station '+(m.at+1)+' ('+GLY_JOB[m.at][0]+'). Move there!',2.5);}continue;}
@@ -209,8 +209,8 @@ ARCADE['cytoplasm:1']=arcadeBase({
   const p=s.p;const fr=s.act>0?(s.act>.12?4:6):!p.ground?3:keys.has('ArrowLeft')||keys.has('ArrowRight')?[1,2,3][Math.floor(p.walk)%3]:0;tdRanger(p.x,GLY_Y+64+p.y,p.face,fr,.6);arcadeSwing(s,p.x,GLY_Y+30+p.y,p.face);
   rect('#06101ecc',10,58,190,20);text('ATP '+(s.tally.atp>=0?'+':'')+s.tally.atp+' · NADH +'+s.tally.nadh+' · PYRUVATE +'+s.tally.pyr,18,72,8,'#ffe9a8');
   if(b&&b.state!=='dead'&&s.phase==='fight')arcadeBossBar('THE SIPHON',b.hp,b.max);
-  arcadeFrame(s,GLY_STAGES,'#7cc8ff',s.stage<2?'Glucose done '+(s.done||0)+'/'+GLY_STAGES[Math.min(2,s.stage)].goal:'');},
- hud:s=>s.stage<2?'Glucose '+(s.done||0)+'/'+GLY_STAGES[Math.min(2,s.stage)].goal:'Boss'});
+  arcadeFrame(s,GLY_STAGES,'#7cc8ff',s.stage<1?'Glucose done '+(s.done||0)+'/'+GLY_STAGES[0].goal:'');},
+ hud:s=>s.stage<1?'Glucose '+(s.done||0)+'/'+GLY_STAGES[0].goal:'Bio-scan'});
 
 /* ---------- DNA · BASE-PAIR BEAT ----------
    The template strand scrolls in. When a base reaches the ring, press the button for its partner:
@@ -219,22 +219,24 @@ ARCADE['cytoplasm:1']=arcadeBase({
    stretch that comes in fast bursts; every correct pair damages it. */
 const DNA_HIT=150,DNA_Y=150,DNA_KEYS={KeyE:'C',KeyX:'G',KeyZ:'T',Space:'A'},DNA_PAIR={A:'T',T:'A',G:'C',C:'G'},DNA_COL={A:'#3ddc84',T:'#ff5d78',G:'#4aa8ff',C:'#ffc83d'};
 /* One long wave (Tom: three waves was too long). The strand speeds up as you go: gap and speed ramp from the first value
-   to the second as the pairs fill in. Clearing it finishes the mission's three stage slots at once (dnaFinish). */
+   to the second as the pairs fill in. stages:1 hands over all three samples when it is cleared (shooterStageClear). */
 const DNA_STAGES=[
  {goal:36,gap:[1.2,.78],speed:[95,138],guide:['MATCH THE PARTNER','When a base reaches the ring, press its partner. A ↔ T, G ↔ C.','The strand speeds up as you copy. Missed one? Keep pairing!']}];
 function dnaRamp(s,key){const st=DNA_STAGES[0],k=Math.min(1,(s.done||0)/st.goal);return st[key][0]+(st[key][1]-st[key][0])*k;}
-function dnaFinish(s){setTimeout(()=>{if(world.shooter!==s||s.phase!=='fight')return;world.cells.forEach((c,i)=>{if(i<2&&c&&!c.taken){c.taken=true;c.hidden=false;run.score+=300;}});s.stage=2;shooterStageClear(s);},600);}
+/* where the base diamond sits: bigger on touchscreens, where you tap it directly */
+function dnaPad(){const t=document.body.classList.contains('touch');return t?{touch:true,hide:typeof matchMedia==='function'&&matchMedia('(orientation: portrait)').matches,cx:W-84,cy:H-92,sp:48,r:23,hit:30}:{touch:false,cx:W-90,cy:H-96,sp:34,r:16,hit:18};}
 ARCADE['dna:0']=arcadeBase({
- controls:'Arcade mode! When a base reaches the ring, press its partner: A pairs with T, G pairs with C. Each of the four action buttons is a base, shown in the diamond on screen.',
+ stages:1,
+ controls:'Arcade mode! When a base reaches the ring, press its partner: A pairs with T, G pairs with C. Each of the four action buttons is a base, shown in the diamond on screen. On a touchscreen, just tap the bases in the diamond.',
  line:'Mitosis is copying broken code. I fix the code first: every base gets its true partner.',
  setup(s){s.notes=[];s.done=0;s.next=.8;s.t0=s.t;s.boss=null;s.hits=[];},
  control(s){for(const [code,b] of Object.entries(DNA_KEYS))if(taps.has(code))this.hit(s,b);
-  if(s.held&&s.pointer&&s.tapT!==s.t){/* tapping the on-screen diamond also works */const d=[['C',0,-1],['G',-1,0],['T',1,0],['A',0,1]].find(([,dx,dy])=>Math.hypot(s.aim.x-(W-90+dx*34),s.aim.y-(H-96+dy*34))<18);if(d&&!s.tapLock){s.tapLock=true;this.hit(s,d[0]);}}if(!s.held)s.tapLock=false;},
+  if(s.held&&s.pointer&&s.tapT!==s.t){/* tapping the on-screen diamond also works */const L=dnaPad(),d=L.hide?null:[['C',0,-1],['G',-1,0],['T',1,0],['A',0,1]].find(([,dx,dy])=>Math.hypot(s.aim.x-(L.cx+dx*L.sp),s.aim.y-(L.cy+dy*L.sp))<L.hit);if(d&&!s.tapLock){s.tapLock=true;this.hit(s,d[0]);}}if(!s.held)s.tapLock=false;},
  hit(s,base){s.act=.15;const n=s.notes.filter(n=>!n.done&&Math.abs(n.x-DNA_HIT)<46).sort((a,b)=>Math.abs(a.x-DNA_HIT)-Math.abs(b.x-DNA_HIT))[0];
   if(!n){tone(300,.04,'triangle',.015);return;}
   if(DNA_PAIR[n.b]===base){n.done='ok';n.got=base;s.done++;arcadeGood(s,DNA_HIT,DNA_Y-40,DNA_COL[base],30);tone({A:523,T:587,G:659,C:784}[base],.09,'triangle');
    const b=s.boss;if(b){b.hp--;b.hurt=.15;if(b.hp<=0){b.dead=true;s.fx.push({kind:'pop',x:W/2,y:110,t:0,dur:1.6,txt:'THE MUTAGEN IS REPAIRED!',color:'#c6ffb0',big:true});shfxKill(s,W/2,DNA_Y,'#7cff6b',400);arcadeClear(s);}}
-   else if(s.done>=DNA_STAGES[0].goal)dnaFinish(s);}
+   else if(s.done>=DNA_STAGES[0].goal)arcadeClear(s);}
   else{n.done='bad';n.got=base;arcadeOops(s,.07,null,DNA_HIT,DNA_Y-40);}}, // no pop-up hint: it covered the bases being read; the red base and ✗ show the miss
  update(s,dt){if(s.phase!=='fight')return;arcadeTick(s,dt);const st=DNA_STAGES[0];if(s.boss&&s.boss.dead)return;
   s.next-=dt;if(s.next<=0&&(!st.goal||s.done<st.goal)){const burstGap=s.boss&&(Math.floor(s.t)%6<2)?.55:1;s.next=dnaRamp(s,'gap')*burstGap;s.notes.push({b:'ATGC'[(Math.random()*4)|0],x:W+20,done:'',t:0});}
@@ -253,8 +255,8 @@ ARCADE['dna:0']=arcadeBase({
    if(n.done==='ok'||n.done==='bad'){g.fillStyle=n.done==='ok'?DNA_COL[n.got]:'#ff2d55';g.fillRect(x-9,DNA_Y+8,18,30);text(n.got,x,DNA_Y+28,12,'#08101c','center');g.strokeStyle=n.done==='ok'?'#ffffff99':'#ff2d55';g.lineWidth=2;g.beginPath();g.moveTo(x,DNA_Y+4);g.lineTo(x,DNA_Y+8);g.stroke();}
    g.globalAlpha=1;}
   // the button diamond: which button is which base
-  const cx=W-90,cy=H-96;[['C',0,-1,'USE'],['G',-1,0,'BLASTER'],['T',1,0,'ATTACK'],['A',0,1,'JUMP']].forEach(([bs,dx,dy,lab])=>{const x=cx+dx*34,y=cy+dy*34;g.fillStyle=DNA_COL[bs];g.beginPath();g.arc(x,y,16,0,7);g.fill();text(bs,x,y+5,13,'#08101c','center');text(lab,x,y+(dy>0?28:dy<0?-20:28),6,'#cfe4f0','center');});
-  text('A ↔ T   G ↔ C',cx,cy+74,9,'#ffe9a8','center');
+  const L=dnaPad(),cx=L.cx,cy=L.cy;if(!L.hide){[['C',0,-1,'USE'],['G',-1,0,'BLASTER'],['T',1,0,'ATTACK'],['A',0,1,'JUMP']].forEach(([bs,dx,dy,lab])=>{const x=cx+dx*L.sp,y=cy+dy*L.sp;g.fillStyle=DNA_COL[bs];g.beginPath();g.arc(x,y,L.r,0,7);g.fill();if(L.touch){g.strokeStyle='#ffffffaa';g.lineWidth=2;g.stroke();}text(bs,x,y+(L.touch?7:5),L.touch?18:13,'#08101c','center');if(!L.touch)text(lab,x,y+(dy>0?28:dy<0?-20:28),6,'#cfe4f0','center');});
+  text('A ↔ T   G ↔ C',L.touch?cx-L.sp*2-34:cx,L.touch?cy+4:cy+74,9,'#ffe9a8','center');}
   if(b&&!b.dead&&s.phase==='fight')arcadeBossBar('THE MUTAGEN',b.hp,b.max);
   arcadeFrame(s,[DNA_STAGES[0],DNA_STAGES[0],DNA_STAGES[0]],'#ffc83d',s.stage<1?'Pairs '+(s.done||0)+'/'+DNA_STAGES[0].goal:'');},
  hud:s=>s.stage<1?'Pairs '+(s.done||0)+'/'+DNA_STAGES[0].goal:''});

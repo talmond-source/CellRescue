@@ -10,6 +10,7 @@ const EMBED = (() => { try { const q = new URLSearchParams(location.search), id 
   return { id, zone: Math.max(0, Math.min(3, +q.get('zone') || 0)), name: q.get('name') || 'Ranger', lines, sent: false }; } catch (e) { return null; } })();
 if (EMBED) {
   document.documentElement.classList.add('embedded');
+  try { const pa = parent.AUDIO; if (pa && pa.ctx) { audioContext = pa.ctx; if (!pa.on) muted = true; } } catch (e) {} // share Organelle Rangers' audio: a second audio context made iOS stutter and drop the music
   const post = (msg) => { try { parent.postMessage(Object.assign({ source: 'cell-rescue' }, msg), '*'); } catch (e) {} };
   const send = (type, stars) => { if (EMBED.sent) return; EMBED.sent = true; mode = 'complete'; keys.clear(); taps.clear();
     post(type === 'done' ? { type, answers: run.answers, score: run.score, seconds: Math.round(run.seconds), ranger: ranger.id, stars } : { type }); };
@@ -27,7 +28,7 @@ if (EMBED) {
   goHome = function () { report('quit'); };
   // landscape phones: hide the on-screen controls while a text box or panel is up, and let a tap anywhere on the text box continue
   const watchTalk = () => { const sp = $('speech'), ov = $('overlay'); if (!sp || !ov || typeof MutationObserver === 'undefined') return;
-    const sync = () => { document.body.classList.toggle('talking', !sp.hidden || !ov.hidden); document.body.classList.toggle('wheel', !!(world && world.shooter && (world.shooter.phase === 'build' || [SHOOTERS.ribosome, SHOOTERS.mitosis].includes(world.shooter.def)))); };   // first-person shooters: you tap where you want to fire, so no D-pad or buttons over the picture
+    const sync = () => { document.body.classList.toggle('talking', !sp.hidden || !ov.hidden); document.body.classList.toggle('bases', !!(world && world.shooter && world.shooter.def === ARCADE['dna:0'])); document.body.classList.toggle('wheel', !!(world && world.shooter && (world.shooter.phase === 'build' || [SHOOTERS.ribosome, SHOOTERS.mitosis, SHOOTERS.mito, SHOOTERS.smoother, SHOOTERS.lysosome, ARCADE['dna:0']].includes(world.shooter.def)))); };   // missions played by touching the screen (first-person shooters, the mtDNA ring, detox spray, the base-pair diamond): no D-pad or buttons over the picture
     new MutationObserver(sync).observe(sp, { attributes: true, attributeFilter: ['hidden'] }); new MutationObserver(sync).observe(ov, { attributes: true, attributeFilter: ['hidden'] }); setInterval(sync, 150); sync();
     sp.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; e.preventDefault(); nextLine(); }); };
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', watchTalk); else watchTalk();

@@ -7,6 +7,7 @@
             the virions. Keyboard players type; touchscreen players get a letter wheel. */
 const BOSSES = {};
 function bossDef() { return world && world.boss && BOSSES[ranger.id] || null; }
+function mechOn() { const b = bossDef(); return b && b.mechOn ? b.mechOn() : 0; } // the CRISPR finale's exosuit mech (engine.js drawMech)
 var UNLOCK_ALL = typeof location !== 'undefined' && /unlockall/.test(location.search || '');
 function clearedOthers() { return new Set(profile.results.map(v => v.ranger).filter(id => id !== 'crispr')).size; }
 function crisprLocked() { return !UNLOCK_ALL && clearedOthers() < 7; }
@@ -207,20 +208,14 @@ BOSSES.crispr = {
   if (f.phase === 'cut' && f.t < 1.2) { const h = this.heart(e), k = clamp(f.t / 1.1, 0, 1), sx = player.x - camera + (h.x - (player.x - camera)) * k, sy = player.y - 60 + (h.y - (player.y - 60)) * k; dgEll(ctx, sx, sy, 22, 16, 0, '#0f6f69ee', '#6bf4dc', 2.5); dgLine(ctx, [[sx - 14, sy], [sx + 14, sy]], '#a86cff', 3); text('Cas9', sx, sy - 22, 8, '#9ffcef', 'center'); }
   if (f.phase === 'regen') { const h = this.heart(e); for (let i = 0; i < 8; i++) text('ATGC'[(i + Math.floor(clock * 12)) % 4], h.x + Math.sin(clock * 6 + i) * 30, h.y + Math.cos(clock * 5 + i * 2) * 24, 9, '#ffd36b', 'center'); text('REPAIRING…', h.x, h.y - 46, 10, '#ffd36b', 'center'); }
  },
+ mechOn() { return ranger && ranger.id === 'crispr' && this.suit() ? (world.fin.phase === 'suit' ? clamp(world.fin.t / .6, 0, 1) : 1) : 0; },
  suit() { const f = world.fin; return f && !['intro', 'type1', 'cut', 'regen', 'auth'].includes(f.phase); },
  front() {
   const f = world.fin; if (!f) return; const p = player, px = p.x - camera;
-  if (this.suit()) { // the exosuit: shoulder plates, a backpack with the pegRNA spool, a golden aura
-   const k = f.phase === 'suit' ? clamp(f.t / 2, 0, 1) : 1; ctx.save(); ctx.globalAlpha = k;
-   const g = ctx.createRadialGradient(px, p.y - 40, 10, px, p.y - 40, 70); g.addColorStop(0, '#ffd36b55'); g.addColorStop(1, '#ffd36b00'); ctx.fillStyle = g; ctx.fillRect(px - 70, p.y - 110, 140, 140);
-   const F = p.face, poly = (pts, fill, edge) => { ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(px + x * F, p.y + y) : ctx.moveTo(px + x * F, p.y + y)); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 1.4; ctx.stroke(); };
-   poly([[-14, -76], [-30, -86], [-34, -60], [-22, -54]], '#c9a032', '#fff0b0'); poly([[-12, -72], [-26, -104], [-20, -68]], '#ffd36b', '#7a5a10');// jetpack fin
-   dgCirc(ctx, px - F * 24, p.y - 66, 6, '#a86cff', '#e6c8ff', 1.5); dgLine(ctx, [[px - F * 24, p.y - 66], [px - F * 12, p.y - 58]], '#c4a6ff', 1.5);// pegRNA spool
-   for (const sd of [-1, 1]) poly([[sd * 8, -66], [sd * 24, -70], [sd * 26, -58], [sd * 10, -56]], '#ffd36b', '#7a5a10');// pauldrons
-   poly([[-8, -58], [8, -58], [6, -40], [-6, -40]], '#e8b84a', '#fff0b0'); dgCirc(ctx, px, p.y - 50, 3, '#6bf4dc');// chest plate + core
-   dgRect(ctx, px + F * 16, p.y - 52, 16, 7, 3, '#6bf4dc', '#e8fff8', 1.2);// editor gauntlet
-   ctx.strokeStyle = '#6bf4dc'; ctx.lineWidth = 2; ctx.globalAlpha = k * (.5 + .4 * Math.sin(clock * 6)); ctx.beginPath(); ctx.ellipse(px, p.y - 2, 30, 6, 0, 0, 7); ctx.stroke(); ctx.globalAlpha = k;
-   ctx.restore(); if (f.phase === 'suit') { for (let i = 0; i < 3; i++) particles.push({ x: px + camera + (Math.random() - .5) * 60, y: p.y - Math.random() * 90, vx: 0, vy: -60, life: .5, max: .5, color: '#ffd36b' }); text('PRIME EDITING EXOSUIT', px, p.y - 120, 11, '#ffd36b', 'center'); }
+  if (this.suit()) { // the exosuit: the mech is a sprite (engine.js drawMech); here only the golden aura and caption while it assembles
+   const k = f.phase === 'suit' ? clamp(f.t / 2, 0, 1) : 1;
+   if (f.phase === 'suit') { ctx.save(); ctx.globalAlpha = 1 - k * .7; const g = ctx.createRadialGradient(px, p.y - 60, 10, px, p.y - 60, 110); g.addColorStop(0, '#ffd36b88'); g.addColorStop(1, '#ffd36b00'); ctx.fillStyle = g; ctx.fillRect(px - 110, p.y - 170, 220, 200); ctx.restore();
+    for (let i = 0; i < 3; i++) particles.push({ x: px + camera + (Math.random() - .5) * 90, y: p.y - Math.random() * 140, vx: 0, vy: -60, life: .5, max: .5, color: '#ffd36b' }); text('PRIME EDITING EXOSUIT', px, p.y - 150, 11, '#ffd36b', 'center'); }
   }
   if (f.phase === 'type1' || f.phase === 'type2') this.drawTyping(f);
  },

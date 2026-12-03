@@ -105,8 +105,25 @@ def main():
         out.save(OUT / f'{rid}-approved.png', optimize=True)
         a = np.array(out)[..., 3]; rows_ = np.nonzero((a > 40).any(1))[0]; t = int(rows_[0]) if len(rows_) else 160
         ys, xs = np.nonzero(a[t:t + 18] > 40); meta['mug'][rid] = [float(xs.mean()) if len(xs) else 60.0, t]
+    bake_mech()
     (OUT / 'sprite-meta.json').write_text(json.dumps(meta, separators=(',', ':')))
     print('baked', len(ATLASES), 'sheets and', len(RANGERS), 'portraits ->', OUT)
+
+
+def bake_mech():
+    """The CRISPR finale's Prime Editing exosuit: a 4x4 ChatGPT sheet in the Ranger frame order (packed/crisprmech-src.png),
+    drawn 1.75x the Ranger's height, so it gets bigger frames: 192 x 168, feet at (96, 158)."""
+    src = PACKED / 'crisprmech-src.png'
+    if not src.exists(): return
+    src = Image.open(src).convert('RGBA'); sw, sh = src.width // 4, src.height // 4
+    cells = [clean(src.crop(((i % 4) * sw, (i // 4) * sh, (i % 4) * sw + sw, (i // 4) * sh + sh))) for i in range(16)]
+    b0 = cells[0][1]; scale = 130 / max(1, b0[3] - b0[1] + 1)
+    sheet = Image.new('RGBA', (192 * 4, 168 * 4), (0, 0, 0, 0))
+    for i, (arr, bounds) in enumerate(cells):
+        frame = Image.new('RGBA', (192, 168), (0, 0, 0, 0)); base = bounds[3] + 1
+        place(arr, None, frame, 96 - sw * scale / 2, 158 - base * scale, sw * scale, sh * scale)
+        sheet.paste(frame, ((i % 4) * 192, (i // 4) * 168))
+    sheet.save(OUT / 'crisprmech-sheet.png', optimize=True)
 
 
 if __name__ == '__main__':

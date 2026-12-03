@@ -86,7 +86,7 @@ async function load(){
  for(const r of RANGERS){await Promise.all([loadAtlas(r.id,4,4,74),loadPortrait(r.id)]);$('loadProgress').textContent=++count+'/'+total;}
  await loadAtlas('bacteria',4,3,48);$('loadProgress').textContent=++count+'/'+total;
  for(const [family,info] of Object.entries(FAMILY)){if(family==='bacteria')continue;if(ASSETS[family+'-sheet'])await loadAtlas(family,4,3,info.height);else atlases[family]=atlases.bacteria.map(c=>filtered(c,info.placeholder));}
- await loadAtlas('phage',4,2,104);if(ASSETS['phagefib-sheet'])await loadAtlas('phagefib',4,2,104);for(const name of ['environment','archive','membranes'])environments[name]=await readImage(ASSETS[name]);
+ await loadAtlas('phage',4,2,104);if(ASSETS['crisprmech-sheet']){const im=await readImage(ASSETS['crisprmech-sheet']);atlases.crisprmech=Array.from({length:16},(_,i)=>{const o=makeCanvas(192,168);o.getContext('2d').drawImage(im,(i%4)*192,Math.floor(i/4)*168,192,168,0,0,192,168);return o;});}if(ASSETS['phagefib-sheet'])await loadAtlas('phagefib',4,2,104);for(const name of ['environment','archive','membranes'])environments[name]=await readImage(ASSETS[name]);
  environment=environments.environment;
  $('loading').hidden=true;$('student').value=profile.name;buildRoster();selectRanger(selected);save();if(introSeen()||/nointro/.test(location.search))showTitle();else showIntroGate();last=performance.now();requestAnimationFrame(tick);
 }
@@ -333,6 +333,8 @@ function rect(color,x,y,w,h){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math
 function text(value,x,y,size=10,color='#e8fff5',align='left'){if(typeof PADUI!=='undefined'&&PADUI.on&&typeof value==='string'&&/press|Press|Hold|Keys:|Mouse:|^E · |keyboard|arrow keys/.test(value))value=padWords(value);else if(touchUI.on&&typeof value==='string'&&/press|Press|Keys:|Mouse:|^E · |keyboard|arrow keys|\[E\]|tap or/.test(value))value=touchWords(value);ctx.font='bold '+size+'px monospace';ctx.textAlign=align;ctx.fillStyle='#081120';ctx.fillText(value,x+1,y+1);ctx.fillStyle=color;ctx.fillText(value,x,y);}
 function drawSprite(id,index,x,y,face=1,alpha=1,rot=0,scale=1){const art=atlases[id]?.[index];if(!art)return;ctx.save();ctx.translate(Math.round(x-camera),Math.round(y));ctx.scale(face*scale,scale);if(rot){ctx.translate(0,DIVE_DROP-38);ctx.rotate(rot);ctx.translate(0,38);}ctx.globalAlpha=alpha;ctx.drawImage(art,-64,-102);ctx.restore();}
 const DIVE_ANGLE=.72,DIVE_DROP=9;
+/* the CRISPR finale's Prime Editing exosuit mech (baked/crisprmech-sheet.png: 192 x 168 frames, feet at 96,158, Ranger frame order) */
+function drawMech(index,x,y,face,alpha,k){const art=atlases.crisprmech?.[index];if(!art)return;ctx.save();ctx.translate(Math.round(x-camera),Math.round(y));ctx.scale(face,1);ctx.globalAlpha=alpha*k;ctx.drawImage(art,-96,-158);ctx.restore();}
 function drawPlatform(x,y,w,base=false){x-=camera;rect('#0a182b',x,y,w,base?60:18);rect('#6ecbbf',x,y,w,3);rect('#a8fbe1',x+2,y,w-4,1);rect('#324b66',x,y+4,w,base?48:12);rect('#17283e',x,y+13,w,3);
  for(let j=0;j<w;j+=32){rect('#52788a',x+j+3,y+6,23,2);rect('#0f1f34',x+j+28,y+5,2,base?42:10);rect('#93d5c5',x+j+8,y+10,2,2);if(base){rect('#243c56',x+j+4,y+20,21,22);rect('#405e75',x+j+6,y+22,18,1);rect('#547b84',x+j+10,y+39,9,2);}}
  if(!base){rect('#42657d',x+7,y+17,5,12);rect('#42657d',x+w-12,y+17,5,12);}}
@@ -362,7 +364,7 @@ function draw(){
  if(e.state==='windup')text('!',e.x-camera,e.y-(e.type===3?115:65),19,'#ffdb8a','center');if(e.type!==3&&e.hp<e.max){rect('#17233c',e.x-camera-18,e.y-59,36,3);rect('#d0ed8e',e.x-camera-18,e.y-59,36*e.hp/e.max,3);}}
  ctx.fillStyle='#08132488';ctx.beginPath();ctx.ellipse(player.x-camera,Math.min(player.y+2,FLOOR+2),22,4,0,0,7);ctx.fill();for(const r of rings){const k=1-r.life/.38;ctx.globalAlpha=r.life/.38;ctx.strokeStyle='#bff4ff';ctx.lineWidth=3-k*2;ctx.beginPath();ctx.ellipse(r.x-camera,r.y+1,18+k*74,4+k*9,0,0,Math.PI*2);ctx.stroke();}ctx.globalAlpha=1;
  for(const g of ghosts)drawSprite(ranger.id,9,g.x,g.y,g.face,g.life/.2*.32,DIVE_ANGLE);
- const diving=player.action?.kind==='dive'&&player.action.time>=DIVE_TUCK;drawSprite(ranger.id,frameForPlayer(),player.x,player.y,player.face,player.inv>0&&Math.floor(clock*16)%2?.55:1,diving?DIVE_ANGLE:0);
+ const diving=player.action?.kind==='dive'&&player.action.time>=DIVE_TUCK,mech=typeof mechOn==='function'?mechOn():0,pa=player.inv>0&&Math.floor(clock*16)%2?.55:1;if(mech)drawMech(frameForPlayer(),player.x,player.y,player.face,pa,mech);if(mech<1)drawSprite(ranger.id,frameForPlayer(),player.x,player.y,player.face,pa*(1-mech),diving?DIVE_ANGLE:0);
  if(player.carry){ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(moleculeIcon(player.carry.key),Math.round(player.x-camera-17),Math.round(player.y-112+Math.sin(clock*6)*2));ctx.restore();}
  for(const b of bolts){const x=b.x-camera;rect(b.enemy?'#ee6fb7':'#48cde8',x-Math.sign(b.vx)*17,b.y-3,18,6);rect(b.enemy?'#ffd0ec':'#e1ffff',x-Math.sign(b.vx)*12,b.y-1,14,2);}
  for(const p of particles){ctx.globalAlpha=clamp(p.life/p.max,0,1);rect(p.color,p.x-camera,p.y,3,3);}ctx.globalAlpha=1;

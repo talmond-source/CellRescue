@@ -55,7 +55,7 @@ function softFail(ar,msg){
  const m=combatMode();if(m&&m.rewind)m.rewind(ar);
  world.rewind=1.4;shake=6;tone(180,.4,'sawtooth',.03);toast('◀◀ REWIND — '+msg,5);}
 function combatReady(ar){const m=combatMode();return !m||!m.ready||m.ready(ar);}
-function finishArena(ar,i){ar.state='done';world.lock=null;revealCell(i);stamp((ar.a+ar.b)/2,'ARENA '+(i+1)+' CLEAR');toast('Arena clear — grab the '+CARGO[ranger.id][zone].toLowerCase());tone(660,.2,'triangle');}
+function finishArena(ar,i){ar.state='done';world.lock=null;if(world.arenas.length===1)world.cells.forEach((c,k)=>revealCell(k));else revealCell(i);stamp((ar.a+ar.b)/2,'ARENA '+(i+1)+' CLEAR');toast('Arena clear — grab the '+CARGO[ranger.id][zone].toLowerCase());tone(660,.2,'triangle');}
 function spawnInArena(ar,type,x,n=0){const e=makeEnemy(x,type);e.arena=ar;e.drop=-240-n*50;e.face=x>player.x?-1:1;enemies.push(e);combatSpawned(e,n,ar);return e;}
 
 /* drawing helpers */
@@ -122,33 +122,34 @@ COMBAT.cytoplasm={family:'miniphage',targetEvery:2,drain:7,
  hud(){const ar=world.lock;if(!ar)return '';const g=guardsIn(ar)[0];return g?'Station output '+Math.round(g.value)+'%':'';}};
 
 /* ======================= 6. Membrane: the distress beacon ======================= */
-COMBAT.membrane={family:'miniphage',custom:true,drain:9,
+const mainBeacon=ar=>ar.index===world.arenas.length-1;
+COMBAT.membrane={family:'miniphage',custom:true,drain:9,oneArena:[1],
  line:'Viruses that could not get through the membrane are piling up outside, and our distress beacon is buried under them. Clear the pad and keep it clear so the beacon can charge.',
- build(w){w.arenas.forEach((ar,i)=>w.guards.push({x:(ar.a+ar.b)/2,y:FLOOR-60,arena:i,value:0,regen:13,fail:false,beacon:true,reach:16}));},
- start(ar){ar.spawnT=.4;tellOnce('bcn'+ar.index,ar.index<2?'Signal relay '+(ar.index+1)+' of 3. Keep viruses off the pad and it charges by itself.':'The main beacon! Fill it and the cell fires a distress flare for help.',4);},
+ build(w){w.arenas.forEach((ar,i)=>w.guards.push({x:(ar.a+ar.b)/2,y:FLOOR-60,arena:i,value:0,regen:w.arenas.length===1?5.5:13,fail:false,beacon:true,reach:16}));},
+ start(ar){ar.spawnT=.4;tellOnce('bcn'+ar.index,!mainBeacon(ar)?'Signal relay '+(ar.index+1)+' of 3. Keep viruses off the pad and it charges by itself.':'The main beacon! Fill it and the cell fires a distress flare for help.',4);},
  update(ar,dt){const g=guardsIn(ar)[0];if(!g)return;
   if(ar.flare!=null){ar.flare+=dt;const t=ar.flare;
-   if(ar.index<2){if(t>.6){for(const e of enemies)if(e.arena===ar&&e.hp>0){e.hp=1;damageEnemy(e,9,30);}finishArena(ar,ar.index);}return;}
+   if(!mainBeacon(ar)){if(t>.6){for(const e of enemies)if(e.arena===ar&&e.hp>0){e.hp=1;damageEnemy(e,9,30);}finishArena(ar,ar.index);}return;}
    // the macrophage crawls in and swallows the swarm
    for(const e of enemies)if(e.arena===ar&&e.hp>0&&t>2.4&&macroX(ar)<e.x+40){e.hp=0;e.removed=true;e.dead=.01;e.eaten=1;burst(e.x,e.y-24,'#ffd36b',10);}
    if(t>2.4&&t<2.5)toast('A macrophage answered the distress signal! Macrophages engulf viruses outside the cell.',5);
    if(t>6.4)finishArena(ar,ar.index);return;}
   const alive=enemies.filter(e=>e.arena===ar&&e.hp>0);ar.spawnT-=dt;
-  if(ar.spawnT<=0&&alive.length<3+ar.index){const left=Math.random()<.5;spawnInArena(ar,Math.floor(Math.random()*3),left?ar.a+40+Math.random()*60:ar.b-40-Math.random()*60,alive.length);ar.spawnT=2.6-ar.index*.4;}
+  const lvl=world.arenas.length===1?1:ar.index;if(ar.spawnT<=0&&alive.length<3+lvl){const left=Math.random()<.5;spawnInArena(ar,Math.floor(Math.random()*3),left?ar.a+40+Math.random()*60:ar.b-40-Math.random()*60,alive.length);ar.spawnT=2.6-lvl*.4;}
   if(g.value>=100){ar.flare=0;g.done=true;for(const e of enemies)if(e.arena===ar)e.target=null;
-   if(ar.index<2){rings.push({x:g.x,y:FLOOR,life:.38});burst(g.x,FLOOR-80,'#9effc4',40);tone(980,.3,'triangle');toast('Relay '+(ar.index+1)+' lit! Its signal pulse knocks the viruses back.');}
+   if(!mainBeacon(ar)){rings.push({x:g.x,y:FLOOR,life:.38});burst(g.x,FLOOR-80,'#9effc4',40);tone(980,.3,'triangle');toast('Relay '+(ar.index+1)+' lit! Its signal pulse knocks the viruses back.');}
    else{tone(520,.6,'sawtooth',.03);toast('Beacon charged: the cell fires a chemical distress flare (a chemokine)!',4);}}},
  spawn(e,n){if(n%2===0){const g=guardsIn(e.arena)[0];if(g&&!g.done){e.target=g;e.side=n%4?-1:1;}}},
  draw(){for(const g of world.guards){const x=g.x-camera;if(x<-90||x>W+90)continue;const lit=g.done;
    rect('#2a1440',x-46,FLOOR-8,92,8);rect(lit?'#9effc4':'#ff8fb0',x-46,FLOOR-9,92,2);
    rect('#14233a',x-6,FLOOR-80,12,72);rect(lit?'#9effc4':'#7c8aa8',x-4,FLOOR-78,8,70);
    ctx.fillStyle=lit?'#9effc4':'rgba(255,211,107,'+(.3+.7*g.value/100)+')';ctx.beginPath();ctx.arc(x,FLOOR-88,11+(g.value/100)*4*Math.sin(clock*8)**2,0,7);ctx.fill();
-   if(!lit)guardBar(g.x,FLOOR-118,g.value,g.arena<2?'RELAY '+(g.arena+1)+' CHARGE':'DISTRESS BEACON',g.drained>0?'#ffb0c0':'#ffd36b',g.drained>0);
+   if(!lit)guardBar(g.x,FLOOR-118,g.value,g.arena<world.arenas.length-1?'RELAY '+(g.arena+1)+' CHARGE':'DISTRESS BEACON',g.drained>0?'#ffb0c0':'#ffd36b',g.drained>0);
    if(!lit&&g.drained>0&&Math.floor(clock*3)%2)text('PAD BLOCKED!',x,FLOOR-132,8,'#ff9aa8','center');}},
- front(){const ar=world.lock;if(!ar||ar.index!==2||ar.flare==null)return;const t=ar.flare,g=guardsIn(ar)[0],gx=g.x-camera;
+ front(){const ar=world.lock;if(!ar||!mainBeacon(ar)||ar.flare==null)return;const t=ar.flare,g=guardsIn(ar)[0],gx=g.x-camera;
   if(t<2.4){const y=FLOOR-90-t*180;ctx.fillStyle='#ffd36b';ctx.beginPath();ctx.arc(gx,y,6,0,7);ctx.fill();for(let i=0;i<6;i++)rect('#ff9a4a',gx-2+(Math.random()-.5)*6,y+8+i*8,3,6);if(t>1.2){ctx.globalAlpha=Math.min(1,(t-1.2)*2)*.5;ctx.fillStyle='#ffd36b';ctx.beginPath();ctx.arc(gx,20,30+(t-1.2)*60,0,7);ctx.fill();ctx.globalAlpha=1;}}
   else drawMacrophage(macroX(ar)-camera,t);},
- hud(){const ar=world.lock;if(!ar)return '';const g=guardsIn(ar)[0];return g?(ar.index<2?'Relay ':'Beacon ')+Math.round(g.value)+'%':'';}};
+ hud(){const ar=world.lock;if(!ar)return '';const g=guardsIn(ar)[0];return g?(!mainBeacon(ar)?'Relay ':'Beacon ')+Math.round(g.value)+'%':'';}};
 const macroX=ar=>{const t=ar.flare-2.4;return t<2.2?ar.b+200-t*170:t<3?ar.b+200-2.2*170:ar.b+200-2.2*170+(t-3)*260;};
 function drawMacrophage(x,t){ctx.save();const R=150,y=FLOOR-90;
  ctx.fillStyle='rgba(255,224,150,.88)';ctx.strokeStyle='#8a5a1a';ctx.lineWidth=4;ctx.beginPath();
@@ -204,7 +205,7 @@ COMBAT.dna={family:'retrovirus',targetEvery:2,drain:7,
  hud(){const ar=world.lock;if(!ar)return 'DNA bridge';const gs=guardsIn(ar),k=world.kinks.filter(k=>k.arena===ar.index).length;return 'Integration '+Math.round(100-Math.min(...gs.map(g=>g.value)))+'%'+(k?' · Dimers '+k:'');}};
 
 /* ======================= 12. RNA: the poly-A tail run ======================= */
-COMBAT.rna={family:'miniphage',targetEvery:2,drain:6,
+COMBAT.rna={family:'miniphage',targetEvery:2,drain:6,oneArena:[2,3,3,4],
  line:'Escort this mRNA from the nuclear pore to a ribosome. Its poly-A tail is its clock: it shortens over time, and viruses chew it when they reach it. The longer the tail, the longer the message lasts. Keep them off it!',
  failMsg:'the poly-A tail ran out and the mRNA broke down. Keep viruses off the message.',
  build(w){w.mrna={x:120,y:FLOOR-24,arena:'any',value:100,regen:0,fail:false,reach:26,delivered:false,max:100};w.guards.push(w.mrna);w.ribosomeX=w.length-260;},

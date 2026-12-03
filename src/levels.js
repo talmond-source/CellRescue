@@ -33,6 +33,12 @@ const cell=(x,y,hidden=false)=>({x:Math.round(x),y:Math.round(y),taken:false,hid
 /* Combat zone: three lockdown arenas, each with escalating waves. Clearing one drops a molecule. */
 function buildCombat(index,route){
  const R=seeded(route*17+index*11+5),w=newZone('combat');
+ // story missions can ask for ONE longer lockdown instead of three (COMBAT[id].oneArena = its wave sizes)
+ const one=typeof EMBED!=='undefined'&&EMBED&&typeof COMBAT!=='undefined'&&COMBAT[ranger.id]&&COMBAT[ranger.id].oneArena;
+ if(one){const a=260,b=a+560;w.platforms.push([a+110,100,236],[a+340,100,228]);
+  w.arenas.push({a,b,waves:one.map(n=>Array.from({length:n},()=>Math.floor(R()*3))),wave:-1,state:'idle',delay:0,elite:false});
+  for(let k=0;k<3;k++)w.cells.push(cell((a+b)/2-70+k*70,FLOOR-40,true));   // all three capsules appear when it is cleared
+  w.length=b+420;if(!shooterSetup(w))setupCombatMode(w);return w;}
  const sizes=[[2,3],[3,3],[3,4]];
  [260,980,1700].forEach((a,i)=>{
   const b=a+560,lift=Math.round(R()*16);

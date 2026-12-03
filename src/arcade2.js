@@ -8,6 +8,8 @@ function arcadeFrame(s,stages,color,count){const g=ctx;arcadeMeter(s);
  if(s.phase==='fight'&&count){rect('#06101ecc',W-180,58,170,18);text(count,W-95,71,8,'#e8f6ff','center');}
  for(const f of s.fx)if(f.kind==='shock'){const k=f.t/f.dur;g.strokeStyle='rgba(255,211,107,'+(1-k)+')';g.lineWidth=4*(1-k)+1;g.beginPath();g.arc(f.x,f.y,8+60*k,0,7);g.stroke();}
  shfxPops(s);if(s.phase==='card')shooterCard(stages[Math.min(stages.length-1,s.stage)].guide,color,96),text('Tap or press B to start',W/2,H-40,9,color,'center');}
+/* one-round missions: the early mix teaches the basics, the second mix (from mixAt of the goal) adds the tricky cargo, with a heads-up */
+function arcadePick(s,st,news){const late=st.mix2&&(s.done||0)>=st.goal*st.mixAt;if(late&&!s.toldMix){s.toldMix=true;toast(news,4);}const r=Math.random();let a=0;for(const [k,v] of Object.entries(late?st.mix2:st.mix)){a+=v;if(r<a)return k;}return null;}
 function arcadeClear(s){setTimeout(()=>{if(world.shooter===s&&s.phase==='fight')shooterStageClear(s);},600);}
 function arcadeMoveX(s,dt,speed,lo,hi){const p=s.p;let mx=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'));
  if(!mx&&s.held&&s.pointer&&Math.abs(s.aim.x-p.x)>8)mx=Math.sign(s.aim.x-p.x);p.x=clamp(p.x+mx*speed*dt,lo,hi);if(mx){p.face=mx;p.walk+=dt*10;}return mx;}
@@ -22,11 +24,10 @@ function arcadeBackdrop(tint){const g=ctx;if(environment&&environment.width){con
    signal sequence (orange ▲) belong on the ER; the rest are free ribosomes → BLASTER them to the cytosol.
    Viral spike proteins → ATTACK. Mini-boss: the Ripper, a claw that pulls docked ribosomes off. */
 const RER_FLOOR=250,RER_DOCKS=[110,220,330,440,550];
-const RER_STAGES=[
- {goal:6,every:[2.6,2],mix:{rib:1},guide:['STAGE 1 · BACK ON THE MEMBRANE','Walk to a fallen ribosome and press USE to pick it up.','Carry it to an open channel and press USE again to dock it.']},
- {goal:8,every:[2.2,1.6],mix:{rib:.5,free:.28,spike:.22},guide:['STAGE 2 · SIGNAL CHECK','Ribosomes whose protein starts with a signal sequence (orange ▲) dock on the ER.','No ▲ = a free ribosome: BLASTER sends it to the cytosol. Viral spikes: ATTACK.']},
- {goal:0,every:[3,2.4],mix:{rib:.7,free:.15,spike:.15},boss:true,guide:['STAGE 3 · MINI-BOSS: THE RIPPER','A viral claw is ripping ribosomes off the ER.','When it swoops down, ATTACK it. Re-dock anything it drops.']}];
+const RER_STAGES=[   // one longer round (stages:1): plain ribosomes first, then free ribosomes and viral spikes join in
+ {goal:14,every:[2.5,1.6],mix:{rib:1},mix2:{rib:.5,free:.28,spike:.22},mixAt:.3,guide:['RIBOSOME RESCUE · DOCK 14','Walk to a fallen ribosome: USE picks it up, USE at an open channel docks it.','Only ribosomes with a signal sequence (orange ▲) dock. No ▲ = free ribosome: BLASTER.','Viral spike proteins: ATTACK.']}];
 ARCADE['rougher:0']=arcadeBase({
+ stages:1,
  controls:'Arcade mode! Left and right walk along the ER (or hold a finger where you want to go). USE picks up and docks ribosomes, BLASTER sends free ribosomes away, ATTACK smashes viral spikes.',
  line:'The virus is ripping my ribosomes off the membrane. Every one that belongs here goes back on, and its protein goes into the ER.',
  setup(s){const st=RER_STAGES[s.stage];s.p={x:320,face:1,walk:0,carry:null};s.items=[];s.docks=RER_DOCKS.map(x=>({x,rib:null,t:0}));s.done=0;s.spawnT=.5;s.t0=s.t;
@@ -52,7 +53,7 @@ ARCADE['rougher:0']=arcadeBase({
   if(taps.has('KeyX')){s.act=.22;const it=this.near(s)||(p.carry?{kind:p.carry.kind,x:p.x,carried:true}:null);if(!it)return;
    if(it.kind==='free'){if(it.carried)p.carry=null;else s.items=s.items.filter(i=>i!==it);s.fx.push({kind:'fly',x:it.x,y:RER_FLOOR-12,t:0,dur:.7});arcadeGood(s,it.x,RER_FLOOR-40,'#ffd36b',50);}
    else arcadeOops(s,.1,it.kind==='spike'?'Blasting a spike away just moves the problem. ATTACK it!':'This one has the ▲ signal sequence: it belongs on the ER. USE to dock it.',it.x,RER_FLOOR-40);}},
- pick(s){const st=RER_STAGES[s.stage],r=Math.random();let a=0;for(const [k,v] of Object.entries(st.mix)){a+=v;if(r<a)return k;}return 'rib';},
+ pick(s){return arcadePick(s,RER_STAGES[0],'New: free ribosomes (no ▲) → BLASTER, and viral spikes → ATTACK.')||'rib';},
  update(s,dt){if(s.phase!=='fight')return;arcadeTick(s,dt);const st=RER_STAGES[s.stage],k=st.goal?Math.min(1,s.done/st.goal):.5;
   s.spawnT-=dt;if(s.spawnT<=0&&s.items.length<5){s.spawnT=lerpN(st.every[0],st.every[1],k);s.items.push({kind:this.pick(s),x:50+Math.random()*(W-100),y:-20,vy:34+Math.random()*16,ph:Math.random()*6,state:'fall',t:0});}
   for(const it of s.items){it.ph+=dt;if(it.state==='fall'){it.y+=it.vy*dt;it.x+=Math.sin(it.ph*2)*14*dt;if(it.y>=RER_FLOOR-6){it.y=RER_FLOOR-6;it.state='lying';it.t=0;}}
@@ -81,10 +82,10 @@ ARCADE['rougher:0']=arcadeBase({
    if(b.state==='down'||b.state==='pull'){g.strokeStyle='rgba(255,45,85,'+(.4+.4*Math.sin(clock*14))+')';g.lineWidth=2;g.beginPath();g.arc(b.x,b.y+10,40,0,7);g.stroke();}g.globalAlpha=1;}
   for(const f of s.fx)if(f.kind==='fly'){const k=f.t/f.dur;g.globalAlpha=1-k;this.drawRib(f.x-k*260,f.y-k*120,'free',clock);g.globalAlpha=1;}
   const p=s.p;arcadeRanger(s,RER_FLOOR+2);if(p.carry)this.drawRib(p.x,RER_FLOOR-80,p.carry.kind,clock);arcadeSwing(s,p.x,RER_FLOOR-30,p.face);
-  if(s.phase==='fight'){rect('#06101ebb',84,H-26,W-300,20);text('USE: pick up / dock'+(s.stage>0?' · BLASTER: no ▲ · ATTACK: spikes':'')+(s.boss?' · ATTACK the claw':''),92,H-12,7,'#cfe4f0');}
+  if(s.phase==='fight'){rect('#06101ebb',84,H-26,W-300,20);text('USE: pick up / dock · BLASTER: no ▲ · ATTACK: spikes'+(s.boss?' · ATTACK the claw':''),92,H-12,7,'#cfe4f0');}
   if(b&&b.state!=='dead'&&s.phase==='fight')arcadeBossBar('THE RIPPER',b.hp,b.max);
-  arcadeFrame(s,RER_STAGES,'#ff9a4a',s.stage<2?'Docked '+(s.done||0)+'/'+RER_STAGES[Math.min(2,s.stage)].goal:'');},
- hud:s=>s.stage<2?'Docked '+(s.done||0)+'/'+RER_STAGES[Math.min(2,s.stage)].goal:'Boss'});
+  arcadeFrame(s,RER_STAGES,'#ff9a4a','Docked '+(s.done||0)+'/'+RER_STAGES[0].goal);},
+ hud:s=>'Docked '+(s.done||0)+'/'+RER_STAGES[0].goal});
 
 /* ---------- Golgi · SHIPPING RUSH ----------
    Vesicles ride a conveyor out of the Golgi. You work the switch: up and down point it at one of
@@ -92,15 +93,14 @@ ARCADE['rougher:0']=arcadeBase({
    in the vesicle's wall (blue channels); secreted proteins float inside it (gold hormone dots).
    Stage 2: viral vesicles (green spikes) → ATTACK them before they ship. Mini-boss: the Mega-Vesicle. */
 const GOL_JX=300,GOL_Y=[112,200,288],GOL_NAMES=['LYSOSOME','CELL MEMBRANE','SECRETION'];
-const GOL_STAGES=[
- {goal:12,every:[2.2,1.5],speed:[60,80],mix:{0:.34,1:.33,2:.33},guide:['STAGE 1 · READ THE TAGS','Up and down point the switch. Each vesicle follows the switch when it reaches it.','Pink tag → lysosome · Blue channels in its wall → membrane · Gold dots inside → secretion.']},
- {goal:16,every:[1.8,1.2],speed:[70,94],mix:{0:.27,1:.27,2:.26,v:.2},guide:['STAGE 2 · STOP THE FORGERIES','Viral vesicles (green spikes) are mixed in.','ATTACK them before they reach the switch. Keep shipping the rest!']},
- {goal:0,every:[2.4,1.8],speed:[60,80],mix:{0:.3,1:.3,2:.3,v:.1},boss:true,guide:['STAGE 3 · MINI-BOSS: THE MEGA-VESICLE','A giant infected vesicle hovers over the switch, dropping viral vesicles.','When it sinks low, ATTACK it. Keep the packages moving!']}];
+const GOL_STAGES=[   // one longer round (stages:1): real packages first, then viral vesicles join in
+ {goal:22,every:[2.1,1.25],speed:[60,90],mix:{0:.34,1:.33,2:.33},mix2:{0:.27,1:.27,2:.26,v:.2},mixAt:.3,guide:['SHIPPING RUSH · 22 PACKAGES','Up and down point the switch; each vesicle follows it. Pink tag → lysosome,','blue channels → cell membrane, gold dots → out of the cell (secreted).','Viral vesicles (green spikes) mix in later: ATTACK them before they ship.']}];
 ARCADE['golgi:1']=arcadeBase({
+ stages:1,
  controls:'Arcade mode! Up and down point the shipping switch (or tap a destination). ATTACK pops viral vesicles before they ship.',
  line:'The virus has been forging my shipping labels. I’m running the switch myself: every vesicle goes where its tag says.',
  setup(s){s.sw=1;s.ves=[];s.done=0;s.spawnT=.4;s.p={x:GOL_JX-34,face:1,walk:0};s.boss=GOL_STAGES[s.stage].boss?{hp:12,max:12,y:20,state:'high',t:2.5,hurt:0,drop:1.5}:null;},
- pick(s){const st=GOL_STAGES[s.stage],r=Math.random();let a=0;for(const [k,v] of Object.entries(st.mix)){a+=v;if(r<a)return k==='v'?'v':+k;}return 0;},
+ pick(s){const k=arcadePick(s,GOL_STAGES[0],'Viral vesicles (green spikes) are mixed in now: ATTACK them before they reach the switch!');return k===null?0:k==='v'?'v':+k;},
  control(s,dt){if(taps.has('ArrowUp'))s.sw=Math.max(0,s.sw-1);if(taps.has('ArrowDown'))s.sw=Math.min(2,s.sw+1);
   if(s.held&&s.pointer&&s.aim.x>GOL_JX-40){let best=0;GOL_Y.forEach((y,i)=>{if(Math.abs(s.aim.y-y)<Math.abs(s.aim.y-GOL_Y[best]))best=i;});s.sw=best;}
   if(taps.has('KeyZ')){s.act=.22;const b=s.boss;
@@ -142,10 +142,10 @@ ARCADE['golgi:1']=arcadeBase({
    for(let i=0;i<12;i++){const a=i*.52+clock;g.strokeStyle='#b6ff9a';g.lineWidth=3;g.beginPath();g.moveTo(GOL_JX+Math.cos(a)*34,y+Math.sin(a)*34);g.lineTo(GOL_JX+Math.cos(a)*44,y+Math.sin(a)*44);g.stroke();}
    rect('#ff2d55',GOL_JX-10,y-6,6,6);rect('#ff2d55',GOL_JX+5,y-6,6,6);if(b.state==='low'){g.strokeStyle='rgba(255,45,85,'+(.4+.4*Math.sin(clock*14))+')';g.lineWidth=2;g.beginPath();g.arc(GOL_JX,y,54,0,7);g.stroke();}g.globalAlpha=1;}
   s.p.x=GOL_JX-34;tdRanger(s.p.x,GOL_Y[1]+46,1,s.act>0?(s.act>.12?4:6):0,.6);arcadeSwing(s,s.p.x,GOL_Y[1]+10,1);
-  if(s.phase==='fight'){rect('#06101ebb',84,H-26,W-300,20);text('Up/down: point the switch'+(s.stage>0?' · ATTACK: green viral vesicles':''),92,H-12,7,'#cfe4f0');}
+  if(s.phase==='fight'){rect('#06101ebb',84,H-26,W-300,20);text('Up/down: point the switch · ATTACK: green viral vesicles',92,H-12,7,'#cfe4f0');}
   if(b&&b.state!=='dead'&&s.phase==='fight')arcadeBossBar('THE MEGA-VESICLE',b.hp,b.max);
-  arcadeFrame(s,GOL_STAGES,'#ffd887',s.stage<2?'Shipped '+(s.done||0)+'/'+GOL_STAGES[Math.min(2,s.stage)].goal:'');},
- hud:s=>s.stage<2?'Shipped '+(s.done||0)+'/'+GOL_STAGES[Math.min(2,s.stage)].goal:'Boss'});
+  arcadeFrame(s,GOL_STAGES,'#ffd887','Shipped '+(s.done||0)+'/'+GOL_STAGES[0].goal);},
+ hud:s=>'Shipped '+(s.done||0)+'/'+GOL_STAGES[0].goal});
 
 /* ---------- Cytoplasm · GLYCOLYSIS RELAY ----------
    Glucose moves along an assembly line of four enzyme stations. Stand at a station and do its job:

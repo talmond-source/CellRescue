@@ -205,6 +205,57 @@ COMBAT.dna={family:'retrovirus',targetEvery:2,drain:7,
  hud(){const ar=world.lock;if(!ar)return 'DNA bridge';const gs=guardsIn(ar),k=world.kinks.filter(k=>k.arena===ar.index).length;return 'Integration '+Math.round(100-Math.min(...gs.map(g=>g.value)))+'%'+(k?' · Dimers '+k:'');}};
 
 /* ======================= 12. RNA: the poly-A tail run ======================= */
+// The escorted mRNA, drawn like a textbook strand: ONE wavy sugar-phosphate backbone with single unpaired bases sticking up
+// (A U G C, each with its letter, colors as in the bio-scan diagrams), the 5' cap leading (the ribosome reads 5' to 3', so the
+// cap goes in first) and the poly-A tail trailing at the 3' end; the tail shrinks as its value drops.
+// The ribosome the mRNA is escorted to: a large subunit on top and a small subunit underneath, the mRNA passing through the
+// groove between them (drawn after the strand, so the strand disappears into it), E-P-A tRNA sites in the large subunit,
+// and once the message arrives a tRNA in the P site and a new protein chain leaving through the exit tunnel at the top.
+function drawRibosome(cx,gy,reading){
+ const shape=(parts,fill,edge,shade)=>{ctx.fillStyle=edge;for(const [x,y,rx,ry] of parts){ctx.beginPath();ctx.ellipse(x,y,rx+1.5,ry+1.5,0,0,7);ctx.fill();}
+  ctx.fillStyle=fill;for(const [x,y,rx,ry] of parts){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,7);ctx.fill();}
+  if(shade){ctx.fillStyle=shade;for(const [x,y,rx,ry] of parts){ctx.beginPath();ctx.ellipse(x,y+ry*.35,rx*.92,ry*.55,0,0,Math.PI);ctx.fill();}}};
+ ctx.save();
+ // small subunit: a flattened, slightly lumpy body under the groove
+ shape([[cx-3,gy+11,25,8],[cx-18,gy+12,9,7],[cx+13,gy+12,10,7]],'#c8435f','#2c0a16','#a8314d');
+ // large subunit: a rounded dome over the groove with a central ridge and the exit tunnel at the top
+ shape([[cx,gy-32,31,17],[cx-20,gy-25,13,11],[cx+20,gy-25,13,11],[cx-2,gy-46,16,9]],'#e2566f','#2c0a16','#c43f5a');
+ ctx.fillStyle='#ff8fa3';for(const [dx,dy,r] of [[-14,-40,2.5],[8,-46,2],[20,-34,2.5],[-24,-30,2],[2,-30,1.8]]){ctx.beginPath();ctx.arc(cx+dx,gy+dy,r,0,7);ctx.fill();}
+ ctx.fillStyle='#2c0a16';ctx.beginPath();ctx.ellipse(cx,gy-54,4,2.5,0,0,7);ctx.fill(); // exit tunnel
+ // E, P, A tRNA sites along the bottom of the large subunit, right over the codons
+ const sites=[-17,0,17];for(const d of sites){ctx.fillStyle='#2c0a16';ctx.fillRect(cx+d-6,gy-34,12,16);ctx.fillStyle='#8f2440';ctx.fillRect(cx+d-5,gy-33,10,15);}
+ ['E','P','A'].forEach((l,i)=>text(l,cx+sites[i],gy-37,6,'#ffe0e7','center'));
+ if(reading){ // a tRNA docked in the P site and the new protein chain leaving through the exit tunnel
+  rect('#2a0d18',cx-3,gy-32,6,16);rect('#b48cff',cx-2,gy-31,4,14);rect('#ffd36b',cx-2,gy-31,4,3);
+  const n=1+Math.floor((clock*1.4)%7);const col=['#ffd36b','#7cf7df','#ff9f43','#9effc4','#ffb3c7','#8fb8ff','#ffe08a'];
+  for(let i=0;i<n;i++){const ax=cx+Math.sin(i*1.2+clock*1.5)*4,ay=gy-60-i*6;ctx.fillStyle='#1a1030';ctx.beginPath();ctx.arc(ax,ay,3.5,0,7);ctx.fill();ctx.fillStyle=col[i];ctx.beginPath();ctx.arc(ax,ay,2.7,0,7);ctx.fill();}
+  text('new protein',cx-12,gy-74,6,'#ffe08a','right');}
+ ctx.restore();
+ text('RIBOSOME',cx,gy-66-(reading?40:0),9,'#ffd9a8','center');
+ text('large subunit',cx-36,gy-46,6,'#ffc2cf','right');text('small subunit',cx-30,gy+22,6,'#ffc2cf','right');
+}
+function drawMRNA(cx,y,value){
+ const BASE={A:'#e8505b',U:'#a86cff',G:'#3fae7a',C:'#3d7bf0'},seq='AUGGCUUAA',step=11,capX=Math.round(cx+62);
+ const tail=Math.max(1,Math.round(value/100*9)),n=seq.length+tail,left=capX-8-n*step;
+ const wy=(xx)=>y+Math.sin((xx+clock*26)/11)*2.2;
+ // backbone
+ ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+ for(const [w,c] of [[5,'#2a1650'],[3,'#c9a8ff']]){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();for(let xx=left;xx<=capX-6;xx+=2)xx===left?ctx.moveTo(xx,wy(xx)):ctx.lineTo(xx,wy(xx));ctx.stroke();}
+ ctx.restore();
+ // bases: coding part right behind the cap, poly-A tail after it
+ for(let i=0;i<n;i++){const b=i<seq.length?seq[i]:'A',bx=capX-12-i*step,by=wy(bx),tailB=i>=seq.length;
+  rect('#f3e6ff',bx-1,by-1,2,2);                              // phosphate/sugar node on the backbone
+  rect('#1a1030',bx-5,by-17,10,15);rect(BASE[b],bx-4,by-16,8,13); // the base sticking up from the backbone
+  if(tailB)rect('#ffd36b',bx-4,by-16,8,2);                      // tail adenines get a gold top, so the shrinking tail reads at a glance
+  text(b,bx,by-6,7,'#ffffff','center');}
+ // 5' cap (7-methylguanosine) at the leading end
+ const cyy=wy(capX);ctx.fillStyle='#1a1030';ctx.beginPath();ctx.arc(capX,cyy-4,9,0,7);ctx.fill();ctx.fillStyle='#ffb347';ctx.beginPath();ctx.arc(capX,cyy-4,7.5,0,7);ctx.fill();
+ text('CAP',capX,cyy-2,6,'#3a1a00','center');
+ text("5'",capX+15,cyy+3,7,'#ffe0b0','center');text("3'",left-7,wy(left)+3,7,'#ffe0b0','center');
+ text('mRNA',capX-12-((seq.length-1)*step)/2,y-28,8,'#e8f6ff','center');
+ if(tail>1)text('poly-A tail',capX-12-(seq.length+(tail-1)/2)*step,y+12,6,'#ffd36b','center');
+}
+
 COMBAT.rna={family:'miniphage',targetEvery:2,drain:6,oneArena:[2,3,3,4],
  line:'Escort this mRNA from the nuclear pore to a ribosome. Its poly-A tail is its clock: it shortens over time, and viruses chew it when they reach it. The longer the tail, the longer the message lasts. Keep them off it!',
  failMsg:'the poly-A tail ran out and the mRNA broke down. Keep viruses off the message.',
@@ -222,11 +273,7 @@ COMBAT.rna={family:'miniphage',targetEvery:2,drain:6,oneArena:[2,3,3,4],
  draw(){const m=world.mrna,x=m.x-camera,y=FLOOR-26;
   // nuclear pore at the start, ribosome at the end
   const px=60-camera;if(px>-80){ctx.strokeStyle='#7c4fd0';ctx.lineWidth=12;ctx.beginPath();ctx.arc(px,FLOOR,70,Math.PI,0);ctx.stroke();text('NUCLEAR PORE',px,FLOOR-82,8,'#d8c4ff','center');}
-  const rx=world.ribosomeX-camera;if(rx<W+80){ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(moleculeIcon('ribosomeFree'),rx-10,FLOOR-96,96,96);ctx.restore();text('RIBOSOME',rx+38,FLOOR-104,9,'#ffd9a8','center');}
-  const cod=['#ff5c6c','#ffd23f','#3ddc84','#4aa3ff','#c58cff','#ff9f43'];
-  ctx.fillStyle='#ff5c6c';ctx.beginPath();ctx.arc(x+46,y,7,0,7);ctx.fill();text("5'",x+46,y-10,7,'#ffd0d6','center');
-  for(let i=0;i<6;i++){rect(cod[i],x+34-i*13,y-5+Math.sin(clock*4+i)*2,12,10);}
-  const tail=Math.round(m.value/100*8);for(let i=0;i<tail;i++)text('A',x-46-i*9,y+4+Math.sin(clock*5+i)*2,9,'#ffd36b','center');
-  text('mRNA',x,y-16,8,'#e8f6ff','center');
-  guardBar(m.x,FLOOR-74,m.value,'POLY-A TAIL',m.value<30?'#ff9aa8':'#ffd36b',m.value<30);},
+  drawMRNA(x,y,m.value);
+  const rx=world.ribosomeX-camera;if(rx<W+80&&rx>-120)drawRibosome(rx+16,y,m.delivered);
+  if(!m.delivered)guardBar(m.x,FLOOR-74,m.value,'POLY-A TAIL',m.value<30?'#ff9aa8':'#ffd36b',m.value<30);},
  hud(){return world.mrna.delivered?'mRNA delivered':'Poly-A tail '+Math.round(world.mrna.value)+'%';}};

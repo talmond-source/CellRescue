@@ -24,6 +24,12 @@ function choiceOrder(q,random=Math.random){
  for(let i=order.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
  return order;
 }
+/* Detailed bio-scan pictures (approved ChatGPT art with the labels drawn in). Inside Organelle Rangers' story the
+   pictures live in the game's own files (parent page's QUIZ_ART), so each question names its picture here; on its own,
+   or if a picture fails to load, a question keeps its canvas drawing. */
+const MISSION_ART={"atp-0": "08-atp-quiz0", "atp-1": "07-mito-check", "atp-2": "08-atp-quiz1", "atp-3": "05-membrane-quiz1", "atp-4": "08-atp-quiz2", "crispr-0": "12-crispr-quiz0", "crispr-2": "12-crispr-quiz1", "crispr-3": "m-crispr-3", "crispr-4": "12-crispr-quiz1", "cytoplasm-0": "05-membrane-check", "cytoplasm-1": "06-cytoplasm-quiz0", "cytoplasm-2": "06-cytoplasm-quiz1", "cytoplasm-3": "m-cytoplasm-3", "cytoplasm-4": "06-cytoplasm-quiz2", "dna-0": "09-smoother-check", "dna-1": "10-dna-quiz0", "dna-2": "10-dna-quiz1", "dna-4": "10-dna-quiz1", "golgi-0": "04-golgi-quiz0", "golgi-1": "04-golgi-quiz2", "golgi-2": "04-golgi-quiz1", "golgi-3": "m-golgi-3", "golgi-4": "m-golgi-4", "lysosome-0": "09-smoother-quiz0", "lysosome-1": "13-lysosome-quiz0", "lysosome-2": "13-lysosome-check", "lysosome-3": "13-lysosome-quiz1", "lysosome-4": "13-lysosome-check", "membrane-0": "04-golgi-check", "membrane-1": "05-membrane-quiz0", "membrane-2": "05-membrane-quiz1", "membrane-3": "m-membrane-3", "membrane-4": "05-membrane-quiz2", "mito-0": "06-cytoplasm-check", "mito-1": "m-mito-1", "mito-2": "07-mito-quiz0", "mito-3": "07-mito-quiz1", "mito-4": "07-mito-quiz2", "mitosis-0": "10-dna-check", "mitosis-1": "11-mitosis-quiz0", "mitosis-2": "11-mitosis-check", "mitosis-3": "11-mitosis-quiz1", "mitosis-4": "11-mitosis-check", "nucleus-0": "00-nucleus-check", "nucleus-1": "00-nucleus-quiz0", "nucleus-2": "00-nucleus-quiz1", "nucleus-3": "00-nucleus-quiz1", "nucleus-4": "00-nucleus-quiz2", "ribosome-0": "02-ribosome-quiz0", "ribosome-1": "02-ribosome-quiz1", "ribosome-2": "02-ribosome-quiz2", "ribosome-3": "m-ribosome-3", "ribosome-4": "02-ribosome-quiz1", "rna-0": "01-rna-quiz0", "rna-1": "01-rna-quiz1", "rna-2": "01-rna-check", "rna-3": "m-rna-3", "rna-4": "01-rna-quiz2", "rougher-0": "08-atp-check", "rougher-1": "02-ribosome-check", "rougher-2": "03-rougher-quiz0", "rougher-3": "02-ribosome-check", "rougher-4": "03-rougher-quiz0", "smoother-0": "08-atp-check", "smoother-1": "m-smoother-1", "smoother-2": "m-smoother-2", "smoother-3": "m-smoother-3", "smoother-4": "m-smoother-4"};
+function missionArt(cv,key){let url=null;try{const P=parent!==self?parent:null,k=MISSION_ART[key];const A=P&&(P.QUIZ_ART||P.eval('typeof QUIZ_ART!=="undefined"?QUIZ_ART:null'));if(A&&k&&A[k])url=new URL(A[k],P.location.href).href;}catch(e){}
+ if(!url)return;const im=new Image();cv._art=key;im.onload=()=>{if(cv._art!==key)return;const g=cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.drawImage(im,0,0,cv.width,cv.height);};im.src=url;}
 /* index 0–2: zone stations, 3: Phage shield, 4: final debrief. */
 function askQuestion(index,finish){
  const q=QUESTIONS[ranger.id][index];
@@ -34,7 +40,7 @@ function askQuestion(index,finish){
  const box=$('choices');
  const figure=document.createElement('canvas');figure.className='diagram';figure.width=1280;figure.height=540;
  figure.setAttribute('role','img');figure.setAttribute('aria-label','Diagram for the question');
- drawDiagram(figure,q.d,q.o);
+ drawDiagram(figure,q.d,q.o);missionArt(figure,ranger.id+'-'+index);
  const question=document.createElement('p');question.className='question';question.textContent=q.q;
  const list=document.createElement('div');list.className='answers';list.id='answers';
  activeQuestion.order.forEach((original,n)=>{

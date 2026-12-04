@@ -56,7 +56,7 @@ ARCADE['rougher:0']=arcadeBase({
  pick(s){return arcadePick(s,RER_STAGES[0],'New: free ribosomes (no ▲) → BLASTER, and viral spikes → ATTACK.')||'rib';},
  update(s,dt){if(s.phase!=='fight')return;arcadeTick(s,dt);const st=RER_STAGES[s.stage],k=st.goal?Math.min(1,s.done/st.goal):.5;
   s.spawnT-=dt;if(s.spawnT<=0&&s.items.length<5){s.spawnT=lerpN(st.every[0],st.every[1],k);s.items.push({kind:this.pick(s),x:50+Math.random()*(W-100),y:-20,vy:34+Math.random()*16,ph:Math.random()*6,state:'fall',t:0});}
-  for(const it of s.items){it.ph+=dt;if(it.state==='fall'){it.y+=it.vy*dt;it.x+=Math.sin(it.ph*2)*14*dt;if(it.y>=RER_FLOOR-6){it.y=RER_FLOOR-6;it.state='lying';it.t=0;}}
+  for(const it of s.items){it.ph+=dt;if(it.state==='fall'){it.y+=it.vy*dt;it.x+=Math.sin(it.ph*2)*14*dt;if(it.y>=RER_FLOOR-17){it.y=RER_FLOOR-17;it.state='lying';it.t=0;}}
    else{it.t+=dt;if(it.t>9){it.state='gone';if(it.kind==='spike')arcadeOops(s,.08,'A viral spike sank into the ER membrane. ATTACK them sooner.',it.x,RER_FLOOR-40);else{s.virus=Math.min(1,s.virus+.02);s.fx.push({kind:'pop',x:it.x,y:RER_FLOOR-40,t:0,dur:.8,txt:'drifted off',color:'#ffd9a0'});}}}}
   s.items=s.items.filter(i=>i.state!=='gone');
   for(const d of s.docks)if(d.rib){d.t+=dt;if(d.t>6.5){s.fx.push({kind:'pop',x:d.x,y:RER_FLOOR+50,t:0,dur:1,txt:'protein made!',color:'#ffd36b'});run.score+=20;d.rib=null;d.t=0;}}   // a finished ribosome lets go, and the channel opens again
@@ -64,16 +64,43 @@ ARCADE['rougher:0']=arcadeBase({
    if(b.state==='up'){b.y+=(-60-b.y)*dt*3;if(b.t<=0){const full=s.docks.map((d,i)=>d.rib?i:-1).filter(i=>i>=0);b.dock=full.length?full[(Math.random()*full.length)|0]:(Math.random()*5)|0;b.x=RER_DOCKS[b.dock];b.state='down';b.t=1.4;}}
    else if(b.state==='down'){b.y+=(RER_FLOOR-110-b.y)*dt*4;if(b.t<=0){b.state='pull';b.t=1.6;}}
    else if(b.state==='pull'){if(b.t<=0){const d=s.docks[b.dock];if(d.rib){s.items.push({kind:d.rib.kind,x:d.x+(Math.random()<.5?-50:50),y:RER_FLOOR-120,vy:60,ph:0,state:'fall',t:0});d.rib=null;arcadeOops(s,.08,'The Ripper pulled a ribosome off! Re-dock it, and ATTACK the claw when it swoops down.',d.x,RER_FLOOR-60);}b.state='up';b.t=2.2;}}}},
- drawRib(x,y,kind,ph){const g=ctx;g.fillStyle='#5a1d0c';g.beginPath();g.ellipse(x,y,16,11,0,0,7);g.fill();g.fillStyle='#ff8a5c';g.beginPath();g.ellipse(x,y,14,9,0,0,7);g.fill();g.fillStyle='#ffc9a3';g.beginPath();g.ellipse(x,y-10,10,6,0,0,7);g.fill();
-  for(let i=0;i<4;i++){g.fillStyle=['#ff6b6b','#ffd36b','#6bd3ff','#9dff7a'][i];g.beginPath();g.arc(x+14+i*5,y-4-i*3+Math.sin(ph*4+i)*1.5,2.4,0,7);g.fill();}
-  if(kind==='rib'){g.fillStyle='#ff9a1f';g.beginPath();g.moveTo(x+36,y-20);g.lineTo(x+30,y-12);g.lineTo(x+42,y-12);g.closePath();g.fill();}},
- drawSpike(x,y,ph){const g=ctx;g.strokeStyle='#7cff6b';g.lineWidth=4;g.beginPath();g.moveTo(x,y+8);g.lineTo(x,y-10);g.stroke();g.fillStyle='#3ddc84';for(let i=0;i<3;i++){g.beginPath();g.arc(x+(i-1)*7,y-14+Math.sin(ph*5+i)*1.5,5,0,7);g.fill();}const gl=g.createRadialGradient(x,y-6,2,x,y-6,26);gl.addColorStop(0,'rgba(124,255,107,.35)');gl.addColorStop(1,'rgba(124,255,107,0)');g.fillStyle=gl;g.beginPath();g.arc(x,y-6,26,0,7);g.fill();},
+ // a ribosome, ER-style: the small subunit on top, the large subunit underneath (the side that docks onto the ER channel),
+ // the mRNA running through the groove between them, and the new protein leaving the large subunit. Ribosomes that belong
+ // on the ER make a protein that STARTS with a signal sequence (orange beads, ▲); free ribosomes' proteins have none.
+ drawRib(x,y,kind,ph,docked){const g=ctx,lump=(cx,cy,rx,ry,fill,edge)=>{g.fillStyle=edge;g.beginPath();g.ellipse(cx,cy,rx+1.4,ry+1.4,0,0,7);g.fill();g.fillStyle=fill;g.beginPath();g.ellipse(cx,cy,rx,ry,0,0,7);g.fill();};
+  // mRNA through the groove (behind the subunits), with a few bases ticking past
+  g.strokeStyle='#b48cff';g.lineWidth=2.2;g.beginPath();for(let i=-26;i<=26;i+=2)i===-26?g.moveTo(x+i,y-7+Math.sin((i+ph*30)/6)*1.2):g.lineTo(x+i,y-7+Math.sin((i+ph*30)/6)*1.2);g.stroke();
+  const BC=['#e8505b','#a86cff','#3fae7a','#3d7bf0'];for(let i=-24;i<=24;i+=6){const k=((i+((ph*12)|0)*6)%24+24)%24/6|0;g.fillStyle=BC[k];g.fillRect(x+i-1,y-11+Math.sin((i+ph*30)/6)*1.2,2,4);}
+  // large subunit (bigger, below the groove) and small subunit (above)
+  lump(x,y+3,15,9,'#d94a66','#3a0f1c');lump(x-9,y+5,6,6,'#d94a66','#3a0f1c');lump(x+9,y+5,6,6,'#d94a66','#3a0f1c');
+  g.fillStyle='#d94a66';g.beginPath();g.ellipse(x,y+3,15,9,0,0,7);g.fill();g.fillStyle='#ff8fa3';g.beginPath();g.arc(x-6,y,2,0,7);g.arc(x+5,y+5,1.6,0,7);g.fill();
+  lump(x-1,y-15,11,6,'#f07a92','#3a0f1c');g.fillStyle='#ffb3c2';g.beginPath();g.arc(x-5,y-17,1.6,0,7);g.fill();
+  // the new protein chain: down into the ER when docked, otherwise trailing out to the side
+  const n=docked?0:5;for(let i=0;i<n;i++){const sig=kind==='rib'&&i>=n-3,bx=x+17+i*5,by=y+6+Math.sin(ph*4+i)*1.5;g.fillStyle='#1a1030';g.beginPath();g.arc(bx,by,2.8,0,7);g.fill();
+   g.fillStyle=sig?'#ff9a1f':['#ffd36b','#7cf7df','#9effc4','#8fb8ff'][i%4];g.beginPath();g.arc(bx,by,2.1,0,7);g.fill();}
+  if(kind==='rib'&&!docked){const tx=x+17+(n-1)*5+7,ty=y-2;g.fillStyle='#ff9a1f';g.beginPath();g.moveTo(tx,ty-6);g.lineTo(tx-5,ty+2);g.lineTo(tx+5,ty+2);g.closePath();g.fill();}},
+ drawSpike(x,y,ph){const g=ctx;const gl=g.createRadialGradient(x,y-8,2,x,y-8,26);gl.addColorStop(0,'rgba(124,255,107,.32)');gl.addColorStop(1,'rgba(124,255,107,0)');g.fillStyle=gl;g.beginPath();g.arc(x,y-8,26,0,7);g.fill();
+  // a viral spike glycoprotein: a stalk with a three-lobed (trimer) head, sugar knobs on top
+  g.strokeStyle='#14401f';g.lineWidth=6;g.beginPath();g.moveTo(x,y+9);g.lineTo(x,y-6);g.stroke();g.strokeStyle='#3ddc84';g.lineWidth=4;g.beginPath();g.moveTo(x,y+9);g.lineTo(x,y-6);g.stroke();
+  for(let i=0;i<3;i++){const ax=x+(i-1)*6,ay=y-13-(i===1?3:0)+Math.sin(ph*5+i)*1;g.fillStyle='#14401f';g.beginPath();g.ellipse(ax,ay,5,7,(i-1)*.35,0,7);g.fill();g.fillStyle=['#3ddc84','#5ff09a','#2fbf6e'][i];g.beginPath();g.ellipse(ax,ay,4,6,(i-1)*.35,0,7);g.fill();}
+  g.fillStyle='#d7ffd0';for(let i=0;i<3;i++){g.beginPath();g.arc(x+(i-1)*6,y-21-(i===1?3:0),1.5,0,7);g.fill();}},
  draw(s){const g=ctx;s.items=s.items||[];s.docks=s.docks||RER_DOCKS.map(x=>({x,rib:null,t:0}));s.p=s.p||{x:320,face:1,walk:0};arcadeBackdrop('rgba(40,14,20,.45)');
-  // the ER: a membrane sheet with its lumen below, proteins threading in from docked ribosomes
-  g.fillStyle='rgba(255,154,74,.25)';g.fillRect(0,RER_FLOOR+8,W,H-RER_FLOOR);for(const yy of [RER_FLOOR,RER_FLOOR+10]){g.fillStyle='#ff9a4acc';g.fillRect(0,yy,W,4);g.fillStyle='#ffd2a0';g.fillRect(0,yy,W,1);}
-  for(let x=8;x<W;x+=16){g.fillStyle='#ffb47a';g.beginPath();g.arc(x,RER_FLOOR+1,3,0,7);g.fill();g.beginPath();g.arc(x+8,RER_FLOOR+13,3,0,7);g.fill();}
-  for(const d of s.docks){g.strokeStyle=d.rib?'#ffd36b':'rgba(124,247,223,'+(.5+.4*Math.sin(clock*5))+')';g.lineWidth=3;g.beginPath();g.ellipse(d.x,RER_FLOOR+7,12,5,0,0,7);g.stroke();
-   if(d.rib){this.drawRib(d.x,RER_FLOOR-12,'rib',clock);const n=Math.min(14,Math.floor(d.t*3));for(let i=0;i<n;i++){g.fillStyle=['#ff6b6b','#ffd36b','#6bd3ff','#9dff7a'][i%4];g.beginPath();g.arc(d.x+Math.sin(i*.7+clock)*6,RER_FLOOR+20+i*6,2.6,0,7);g.fill();}}}
+  // the ER membrane: ONE phospholipid bilayer (a row of heads on each face, tails meeting in the middle), cytosol above,
+  // the ER lumen below; at each dock a translocon channel spans the bilayer
+  const MT=RER_FLOOR,MB=RER_FLOOR+16;g.fillStyle='#4a2410';g.fillRect(0,MB,W,H-MB);const lg=g.createLinearGradient(0,MB,0,H);lg.addColorStop(0,'rgba(255,170,90,.32)');lg.addColorStop(1,'rgba(120,50,20,.2)');g.fillStyle=lg;g.fillRect(0,MB,W,H-MB);
+  g.fillStyle='rgba(255,200,140,.5)';for(let i=0;i<14;i++){const lx=(i*53+clock*6)%W,ly=MB+28+((i*37)%(H-MB-60));g.beginPath();g.arc(lx,ly,1.4,0,7);g.fill();}
+  g.strokeStyle='#e8b25a';g.lineWidth=1.2;for(let x=4;x<W;x+=6){const w=Math.sin(x*.3+clock*2)*.6;g.beginPath();g.moveTo(x-1,MT+3);g.lineTo(x-1+w,MT+8);g.moveTo(x+1,MT+3);g.lineTo(x+1+w,MT+8);g.moveTo(x-1,MB-3);g.lineTo(x-1-w,MB-8);g.moveTo(x+1,MB-3);g.lineTo(x+1-w,MB-8);g.stroke();}
+  g.fillStyle='#ff7a9a';for(let x=4;x<W;x+=6){g.beginPath();g.arc(x,MT+1.5,2.6,0,7);g.arc(x,MB-1.5,2.6,0,7);g.fill();}
+  g.fillStyle='#ffc2d0';for(let x=4;x<W;x+=6){g.fillRect(x-1,MT,1.5,1.2);g.fillRect(x-1,MB-3,1.5,1.2);}
+  for(const d of s.docks){const open=!d.rib,glow=.55+.35*Math.sin(clock*5);
+   // translocon: two protein halves spanning the bilayer, the pore between them
+   for(const sd of [-1,1]){g.fillStyle='#16304f';g.beginPath();g.ellipse(d.x+sd*7,RER_FLOOR+8,6.5,12,0,0,7);g.fill();g.fillStyle=open?'#4f8fe0':'#3a6fc0';g.beginPath();g.ellipse(d.x+sd*7,RER_FLOOR+8,5,10.5,0,0,7);g.fill();}
+   if(open){g.strokeStyle='rgba(124,247,223,'+glow+')';g.lineWidth=2;g.beginPath();g.ellipse(d.x,RER_FLOOR-4,13,4,0,0,7);g.stroke();}
+   if(d.rib){this.drawRib(d.x,RER_FLOOR-14,'rib',clock,true);
+    // the new protein threads through the channel into the lumen: signal sequence first, then the rest of the chain folding up
+    const n=Math.min(16,2+Math.floor(d.t*2.4));for(let i=0;i<n;i++){const t=i/16,bx=d.x+Math.sin(i*.9+clock*1.4)*(3+t*10),by=RER_FLOOR+10+i*4.6-Math.max(0,i-9)*2.6;
+     g.fillStyle='#1a1030';g.beginPath();g.arc(bx,by,2.8,0,7);g.fill();g.fillStyle=i>=n-3?'#ff9a1f':['#ffd36b','#7cf7df','#9effc4','#8fb8ff'][i%4];g.beginPath();g.arc(bx,by,2.1,0,7);g.fill();}}}
+  text('CYTOSOL',W-60,RER_FLOOR-60,6,'rgba(220,240,255,.5)','center');text('ER LUMEN',W-60,MB+22,6,'rgba(255,220,180,.6)','center');
   for(const it of s.items){const y=it.y;if(it.kind==='spike')this.drawSpike(it.x,y,it.ph);else this.drawRib(it.x,y,it.kind,it.ph);
    if(it.state==='lying'&&it.t>6&&Math.sin(clock*12)>0){g.strokeStyle='#ff8fa6';g.lineWidth=2;g.beginPath();g.arc(it.x,y-4,22,0,7);g.stroke();}}
   const b=s.boss;if(b&&b.state!=='dead'){g.globalAlpha=b.hurt>0?.6:1;g.strokeStyle='#3ddc84';g.lineWidth=6;g.beginPath();g.moveTo(b.x,-10);g.lineTo(b.x,b.y);g.stroke();

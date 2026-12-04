@@ -208,11 +208,11 @@ html.embedded body.touch.playing .pill{rotate:0deg;background:#221d3d;box-shadow
 }
 html.embedded header,html.embedded #controls,html.embedded .info{display:none!important}
 /* in the story's mission frame the game fills the frame, so the controller key becomes a panel down the right side (only while a controller is in use) */
-html.embedded body.pad.playing #screen{width:min(calc(100vw - 150px),calc(100vh*16/9),calc(100dvh*16/9));margin:0 150px 0 0;margin-left:max(0px,calc((100vw - 150px - min(calc(100vw - 150px),calc(100vh*16/9)))/2));margin-top:max(0px,calc((100vh - min(calc(100vw - 150px),calc(100vh*16/9))*9/16)/2))}
-html.embedded body.pad.playing #padControls{position:fixed;top:0;right:0;bottom:0;width:150px;margin:0;flex-direction:column;flex-wrap:nowrap;justify-content:center;align-items:stretch;gap:9px;padding:12px 12px;background:#0d0b19;border-left:2px solid #2a2550;font-size:14px;z-index:5}
-html.embedded body.pad.playing #padControls span{display:flex;align-items:center;gap:8px;white-space:nowrap}html.embedded body.pad.playing #padControls .pb{margin:0;min-width:30px;height:30px;font-size:13px;border-radius:15px}
-html.embedded body.pad.playing #padControls .pb.ls,html.embedded body.pad.playing #padControls .pb.rb{border-radius:7px;font-size:10px;min-width:44px}
-#padControls .pkT{display:none}html.embedded #padControls .pkT{display:block;font:9px 'Press Start 2P',monospace;color:#9d8fe0;letter-spacing:1px;margin-bottom:4px;text-align:center}html.embedded main{max-width:none;padding:0}html.embedded body{background:#07060c}
+html.embedded body.playing:not(.touch) #screen{width:min(calc(100vw - 150px),calc(100vh*16/9),calc(100dvh*16/9));margin:0 150px 0 0;margin-left:max(0px,calc((100vw - 150px - min(calc(100vw - 150px),calc(100vh*16/9)))/2));margin-top:max(0px,calc((100vh - min(calc(100vw - 150px),calc(100vh*16/9))*9/16)/2))}
+html.embedded body.playing:not(.touch) #padControls{position:fixed;top:0;right:0;bottom:0;width:150px;margin:0;flex-direction:column;flex-wrap:nowrap;justify-content:center;align-items:stretch;gap:9px;padding:12px 12px;background:#0d0b19;border-left:2px solid #2a2550;font-size:14px;z-index:5}
+html.embedded body.playing:not(.touch) #padControls span{display:flex;align-items:center;gap:8px;white-space:nowrap}html.embedded body.playing:not(.touch) #padControls .pb{margin:0;min-width:30px;height:30px;font-size:13px;border-radius:15px}
+html.embedded body.playing:not(.touch) #padControls .pb.ls,html.embedded body.playing:not(.touch) #padControls .pb.rb{border-radius:7px;font-size:10px;min-width:44px}
+html.embedded body.playing:not(.touch) #padControls{display:flex} html.embedded body.playing:not(.touch) #padControls.kbd .pb{background:#2b2644;color:#fff;border:1px solid #4a4370} #padControls .pkT{display:none}html.embedded #padControls .pkT{display:block;font:9px 'Press Start 2P',monospace;color:#9d8fe0;letter-spacing:1px;margin-bottom:4px;text-align:center}html.embedded main{max-width:none;padding:0}html.embedded body{background:#07060c}
 </style>
 <main><header><strong>ORGANELLE RANGERS</strong><span>CELL RESCUE · ARCADE MISSIONS</span><div class="row"><button id="sound">Sound on</button><button id="pause" hidden>Pause</button></div></header>
 <section id="intro" hidden><canvas id="introArt" width="640" height="360" aria-label="Animated intro: the Phage invades Cell City"></canvas>

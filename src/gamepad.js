@@ -16,13 +16,17 @@ const PADUI = (() => {
  const S = { on: false, held: new Set(), prev: {}, dirPrev: {}, repeat: {}, index: -1, fake: null };
  const btn = (gp, i) => { const b = gp.buttons[i]; return !!b && (b.pressed || b.value > .5); };
  const key = (code) => { const k = { Enter: 'Enter', Escape: 'Escape', Space: ' ' }[code] || code; if (typeof dispatchEvent === 'function' && typeof KeyboardEvent === 'function') dispatchEvent(new KeyboardEvent('keydown', { code, key: k, bubbles: true, cancelable: true })); };
- function setOn(v) { if (S.on === v) return; S.on = v; document.body?.classList?.toggle('pad', v); if (v && typeof setTouch === 'function') setTouch(false); fitSelect(); if (v) keyPanel(context()); }
+ function setOn(v) { if (S.on === v) return; S.on = v; document.body?.classList?.toggle('pad', v); if (v && typeof setTouch === 'function') setTouch(false); fitSelect(); keyPanel(context()); }
  // the controller key (#padControls): the side-scroller's four face buttons, or aim-and-fire for the aiming missions
  const KEYS = { side: [['ls', 'STICK', 'Move'], ['a', 'A', 'Jump'], ['x', 'X', 'Attack'], ['y', 'Y', 'Blaster'], ['b', 'B', 'Use'], ['rb', 'RB', 'Dodge'], ['ls', '☰', 'Pause']],
   arcade: [['ls', 'STICK', 'Move'], ['a', 'A', 'Jump'], ['x', 'X', 'Attack'], ['y', 'Y', 'Blaster'], ['b', 'B', 'Use'], ['ls', '☰', 'Pause']],
   aim: [['ls', 'STICK', 'Aim'], ['a', 'A', 'Fire'], ['b', 'B', 'Use'], ['ls', '☰', 'Pause']] };
- function keyPanel(ctx) { const el = typeof $ === 'function' && $('padControls'); if (!el) return; const id = KEYS[ctx] ? ctx : 'side', list = KEYS[id];
-  if (el.dataset.k === id) return; el.dataset.k = id; el.innerHTML = '<div class="pkT">CONTROLLER</div>' + list.map(([c, b, w]) => `<span><b class="pb ${c}">${b}</b>${w}</span>`).join(''); }
+ // the same panel for keyboard players when the mission runs inside Organelle Rangers (nowhere else on screen says which key is USE)
+ const KB = { side: [['ls', '← →', 'Move'], ['ls', '↑/SPACE', 'Jump'], ['ls', 'Z', 'Attack'], ['ls', 'X', 'Blaster'], ['ls', 'E', 'Use'], ['ls', 'C', 'Dodge'], ['ls', 'ESC', 'Pause']],
+  arcade: [['ls', 'ARROWS', 'Move'], ['ls', 'SPACE', 'Jump'], ['ls', 'Z', 'Attack'], ['ls', 'X', 'Blaster'], ['ls', 'E', 'Use'], ['ls', 'ESC', 'Pause']],
+  aim: [['ls', 'ARROWS', 'Aim'], ['ls', 'MOUSE', 'Aim'], ['ls', 'Z/SPACE', 'Fire'], ['ls', 'E', 'Use'], ['ls', 'ESC', 'Pause']] };
+ function keyPanel(ctx) { const el = typeof $ === 'function' && $('padControls'); if (!el) return; const id = KEYS[ctx] ? ctx : 'side', kb = !S.on, list = (kb ? KB : KEYS)[id];
+  if (el.dataset.k === id + kb) return; el.dataset.k = id + kb; el.classList.toggle('kbd', kb); el.innerHTML = `<div class="pkT">${kb ? 'KEYBOARD' : 'CONTROLLER'}</div>` + list.map(([c, b, w]) => `<span><b class="pb ${c}">${b}</b>${w}</span>`).join(''); }
  if (typeof addEventListener === 'function') {
   addEventListener('keydown', e => { if (e.isTrusted) setOn(false); }, true);
   addEventListener('pointerdown', e => { if (e.isTrusted) setOn(false); }, true);
@@ -67,7 +71,9 @@ const PADUI = (() => {
   if (!best && (dx || dy)) { const i = list.indexOf(cur), j = i + ((dy || dx) > 0 ? 1 : -1); if (j >= 0 && j < list.length) best = list[j]; }
   (best || cur).focus();
  }
+ let kbCtx = null;
  function poll() {
+  if (!S.on) { const c = context(); if (c !== kbCtx) { kbCtx = c; keyPanel(c); } } // keyboard players: keep the key panel on the current mission type
   const gp = pick(); if (!gp) return;
   const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0, dz = .45;
   const dir = { up: btn(gp, B.UP) || ay < -dz, down: btn(gp, B.DOWN) || ay > dz, left: btn(gp, B.LEFT) || ax < -dz, right: btn(gp, B.RIGHT) || ax > dz };

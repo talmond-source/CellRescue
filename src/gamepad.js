@@ -63,6 +63,8 @@ const PADUI = (() => {
   if (!cur) { (list.find(b => b.closest('#answers')) || list[0]).focus(); return; }
   const r = cur.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2; let best = null, bd = 1e9;
   for (const b of list) { if (b === cur) continue; const q = b.getBoundingClientRect(), x = q.left + q.width / 2 - cx, y = q.top + q.height / 2 - cy; const along = x * dx + y * dy; if (along <= 4) continue; const side = Math.abs(x * dy - y * dx), d = along + side * 2.2; if (d < bd) { bd = d; best = b; } }
+  // nothing that way (the answers sit side by side): up/down and left/right then step through the list in order
+  if (!best && (dx || dy)) { const i = list.indexOf(cur), j = i + ((dy || dx) > 0 ? 1 : -1); if (j >= 0 && j < list.length) best = list[j]; }
   (best || cur).focus();
  }
  function poll() {

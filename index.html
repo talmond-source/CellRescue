@@ -3485,6 +3485,9 @@ ARCADE['cytoplasm:1']=arcadeBase({
    A pairs with T, G pairs with C. The four action buttons are the four bases (shown on screen).
    Generous timing: it is about the pairing rule, not reflexes. Mini-boss: the Mutagen, a corrupted
    stretch that comes in fast bursts; every correct pair damages it. */
+/* the base diamond sits like a controller's face buttons (Y top, X left, B right, A bottom), so each base is drawn where its
+   button is: Y = blaster = G, X = attack = T, B = use = C, A = jump = A. (It used to show C on top, where Y is, but Y types G.) */
+const DNA_DIAMOND=[['G',0,-1,'BLASTER','Y'],['T',-1,0,'ATTACK','X'],['C',1,0,'USE','B'],['A',0,1,'JUMP','A']];
 const DNA_HIT=150,DNA_Y=150,DNA_KEYS={KeyE:'C',KeyX:'G',KeyZ:'T',Space:'A'},DNA_PAIR={A:'T',T:'A',G:'C',C:'G'},DNA_COL={A:'#3ddc84',T:'#ff5d78',G:'#4aa8ff',C:'#ffc83d'};
 /* One long wave (Tom: three waves was too long). The strand speeds up as you go: gap and speed ramp from the first value
    to the second as the pairs fill in. stages:1 hands over all three samples when it is cleared (shooterStageClear). */
@@ -3499,7 +3502,7 @@ ARCADE['dna:0']=arcadeBase({
  line:'Mitosis is copying broken code. I fix the code first: every base gets its true partner.',
  setup(s){s.notes=[];s.done=0;s.next=.8;s.t0=s.t;s.boss=null;s.hits=[];},
  control(s){for(const [code,b] of Object.entries(DNA_KEYS))if(taps.has(code))this.hit(s,b);
-  if(s.held&&s.pointer&&s.tapT!==s.t){/* tapping the on-screen diamond also works */const L=dnaPad(),d=L.hide?null:[['C',0,-1],['G',-1,0],['T',1,0],['A',0,1]].find(([,dx,dy])=>Math.hypot(s.aim.x-(L.cx+dx*L.sp),s.aim.y-(L.cy+dy*L.sp))<L.hit);if(d&&!s.tapLock){s.tapLock=true;this.hit(s,d[0]);}}if(!s.held)s.tapLock=false;},
+  if(s.held&&s.pointer&&s.tapT!==s.t){/* tapping the on-screen diamond also works */const L=dnaPad(),d=L.hide?null:DNA_DIAMOND.find(([,dx,dy])=>Math.hypot(s.aim.x-(L.cx+dx*L.sp),s.aim.y-(L.cy+dy*L.sp))<L.hit);if(d&&!s.tapLock){s.tapLock=true;this.hit(s,d[0]);}}if(!s.held)s.tapLock=false;},
  hit(s,base){s.act=.15;const n=s.notes.filter(n=>!n.done&&Math.abs(n.x-DNA_HIT)<46).sort((a,b)=>Math.abs(a.x-DNA_HIT)-Math.abs(b.x-DNA_HIT))[0];
   if(!n){tone(300,.04,'triangle',.015);return;}
   if(DNA_PAIR[n.b]===base){n.done='ok';n.got=base;s.done++;arcadeGood(s,DNA_HIT,DNA_Y-40,DNA_COL[base],30);tone({A:523,T:587,G:659,C:784}[base],.09,'triangle');
@@ -3523,7 +3526,7 @@ ARCADE['dna:0']=arcadeBase({
    if(n.done==='ok'||n.done==='bad'){g.fillStyle=n.done==='ok'?DNA_COL[n.got]:'#ff2d55';g.fillRect(x-9,DNA_Y+8,18,30);text(n.got,x,DNA_Y+28,12,'#08101c','center');g.strokeStyle=n.done==='ok'?'#ffffff99':'#ff2d55';g.lineWidth=2;g.beginPath();g.moveTo(x,DNA_Y+4);g.lineTo(x,DNA_Y+8);g.stroke();}
    g.globalAlpha=1;}
   // the button diamond: which button is which base
-  const L=dnaPad(),cx=L.cx,cy=L.cy;if(!L.hide){[['C',0,-1,'USE'],['G',-1,0,'BLASTER'],['T',1,0,'ATTACK'],['A',0,1,'JUMP']].forEach(([bs,dx,dy,lab])=>{const x=cx+dx*L.sp,y=cy+dy*L.sp;g.fillStyle=DNA_COL[bs];g.beginPath();g.arc(x,y,L.r,0,7);g.fill();if(L.touch){g.strokeStyle='#ffffffaa';g.lineWidth=2;g.stroke();}text(bs,x,y+(L.touch?7:5),L.touch?18:13,'#08101c','center');if(!L.touch)text(lab,x,y+(dy>0?28:dy<0?-20:28),6,'#cfe4f0','center');});
+  const L=dnaPad(),cx=L.cx,cy=L.cy;if(!L.hide){DNA_DIAMOND.forEach(([bs,dx,dy,lab,btn])=>{if(typeof PADUI!=='undefined'&&PADUI.on)lab=btn;const x=cx+dx*L.sp,y=cy+dy*L.sp;g.fillStyle=DNA_COL[bs];g.beginPath();g.arc(x,y,L.r,0,7);g.fill();if(L.touch){g.strokeStyle='#ffffffaa';g.lineWidth=2;g.stroke();}text(bs,x,y+(L.touch?7:5),L.touch?18:13,'#08101c','center');if(!L.touch)text(lab,x,y+(dy>0?28:dy<0?-20:28),lab.length===1?10:6,lab.length===1?'#ffd36b':'#cfe4f0','center');});
   text('A ↔ T   G ↔ C',L.touch?cx-L.sp*2-34:cx,L.touch?cy+4:cy+74,9,'#ffe9a8','center');}
   if(b&&!b.dead&&s.phase==='fight')arcadeBossBar('THE MUTAGEN',b.hp,b.max);
   arcadeFrame(s,[DNA_STAGES[0],DNA_STAGES[0],DNA_STAGES[0]],'#ffc83d',s.stage<1?'Pairs '+(s.done||0)+'/'+DNA_STAGES[0].goal:'');},

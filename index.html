@@ -162,11 +162,11 @@ button,.ranger,#launch{touch-action:manipulation}
 .pb{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:12px;font:700 12px system-ui;color:#fff;margin-right:4px}.pb.a{background:#3bb54a}.pb.b{background:#e0453a}.pb.x{background:#2f7fe0}.pb.y{background:#e8b923;color:#1a1000}.pb.rb,.pb.ls{background:#46546e;border-radius:6px}
 body.pad #missionSelect .selFoot,body.pad .info{display:none}body.pad button:focus{outline:3px solid #ffd36b;outline-offset:3px}
 /* controller: the highlighted answer has to be obvious from the couch */
-body.pad #overlay button:focus{outline:4px solid #ffd36b;outline-offset:3px;box-shadow:0 0 0 7px #ffd36b40,0 0 26px #ffd36baa}
-body.pad .answer:focus{outline:none;border:3px solid #ffd36b;background:#4a3a0e;color:#fff;box-shadow:0 0 0 4px #ffd36b55,0 0 30px #ffd36bcc;transform:translateY(-3px) scale(1.03);z-index:1}
-body.pad .answer:focus .key{background:#ffd36b;color:#1a1000;border-color:#ffd36b}
-body.pad .answer:focus::before{content:"▶";color:#ffd36b;margin-right:2px;flex:none}
-body.pad .answers:focus-within .answer:not(:focus):not(.good){opacity:.62}
+body.pad #overlay button:is(:focus,.padsel){outline:4px solid #ffd36b;outline-offset:3px;box-shadow:0 0 0 7px #ffd36b40,0 0 26px #ffd36baa}
+body.pad .answer.padsel{outline:none;border:3px solid #ffd36b;background:#4a3a0e;color:#fff;box-shadow:0 0 0 4px #ffd36b55,0 0 30px #ffd36bcc;transform:translateY(-3px) scale(1.03);z-index:1}
+body.pad .answer.padsel .key{background:#ffd36b;color:#1a1000;border-color:#ffd36b}
+body.pad .answer.padsel::before{content:"▶";color:#ffd36b;margin-right:2px;flex:none}
+body.pad .answers:has(.padsel) .answer:not(.padsel):not(.good){opacity:.62}
 body.pad .answer{transition:transform .08s,background .08s,opacity .08s;position:relative}
 
 /* four action buttons in a diamond: USE on top, BLASTER left, ATTACK right, JUMP bottom */
@@ -3824,7 +3824,6 @@ function askQuestion(index,finish){
  });
  const feedback=document.createElement('div');feedback.className='feedback';feedback.id='feedback';feedback.hidden=true;
  box.append(figure,question,list,feedback);
- if(index<4){const back=document.createElement('button');back.className='ghost';back.textContent='Back to the level';back.onclick=closeQuestion;$('modalActions').append(back);}
 }
 function answerQuestion(button,original){
  const s=activeQuestion;if(!s||s.solved)return;
@@ -4391,17 +4390,22 @@ const PADUI = (() => {
  }
  // the held-key set the game reads every frame
  function hold(want) { for (const k of [...S.held]) if (!want.has(k)) { keys.delete(k); S.held.delete(k); } for (const k of want) if (!S.held.has(k)) { keyDown(k); S.held.add(k); } }
- // move keyboard focus between the visible buttons of a pop-up, by direction
+ // the button the controller has chosen in a pop-up. It is marked with a class and kept here rather than read back from
+ // keyboard focus: inside the story's frame on Xbox the frame never gets the browser's focus (the controller is read
+ // through the outer page), so :focus never showed and the first press of down skipped the first answer
+ function choose(b) { if (S.sel && S.sel !== b) S.sel.classList.remove('padsel'); S.sel = b; if (!b) return; b.classList.add('padsel'); try { b.focus({ preventScroll: true }); } catch (_) {} try { b.scrollIntoView({ block: 'nearest' }); } catch (_) {} }
+ const chosen = (list) => list.includes(S.sel) ? S.sel : list.includes(document.activeElement) ? document.activeElement : null;
+ // move the choice between the visible buttons of a pop-up, by direction
  function moveFocus(dx, dy) {
   const box = $('overlay'); if (!box || !box.querySelectorAll) return;
   const list = [...box.querySelectorAll('button')].filter(b => b.offsetParent !== null && !b.disabled); if (!list.length) return;
-  const cur = list.includes(document.activeElement) ? document.activeElement : null;
-  if (!cur) { (list.find(b => b.closest('#answers')) || list[0]).focus(); return; }
+  const cur = chosen(list);
+  if (!cur) { choose(list.find(b => b.closest('#answers')) || list[0]); return; }
   const r = cur.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2; let best = null, bd = 1e9;
   for (const b of list) { if (b === cur) continue; const q = b.getBoundingClientRect(), x = q.left + q.width / 2 - cx, y = q.top + q.height / 2 - cy; const along = x * dx + y * dy; if (along <= 4) continue; const side = Math.abs(x * dy - y * dx), d = along + side * 2.2; if (d < bd) { bd = d; best = b; } }
   // nothing that way (the answers sit side by side): up/down and left/right then step through the list in order
   if (!best && (dx || dy)) { const i = list.indexOf(cur), j = i + ((dy || dx) > 0 ? 1 : -1); if (j >= 0 && j < list.length) best = list[j]; }
-  (best || cur).focus();
+  choose(best || cur);
  }
  let kbCtx = null;
  function poll() {
@@ -4433,7 +4437,7 @@ const PADUI = (() => {
    hold(new Set());
    if (ctx === 'overlay') {
     if (rep('up')) moveFocus(0, -1); if (rep('down')) moveFocus(0, 1); if (rep('left')) moveFocus(-1, 0); if (rep('right')) moveFocus(1, 0);
-    if (edge('A')) { const el = document.activeElement; if (el && el.tagName === 'BUTTON' && $('overlay').contains(el)) el.click(); else moveFocus(0, 1); }
+    if (edge('A')) { const el = S.sel && S.sel.isConnected && S.sel.offsetParent !== null ? S.sel : document.activeElement; if (el && el.tagName === 'BUTTON' && $('overlay').contains(el)) el.click(); else moveFocus(0, 1); }
     if (edge('B') || edge('MENU')) { if (mode === 'pause') key('Escape'); }
    } else if (ctx === 'dialog') { if (edge('A') || edge('X') || edge('B')) key('Space'); if (edge('MENU')) key('Escape'); }
    else if (ctx === 'select') { for (const [d, code] of [['up', 'ArrowUp'], ['down', 'ArrowDown'], ['left', 'ArrowLeft'], ['right', 'ArrowRight']]) if (rep(d)) key(code); if (edge('A') || edge('MENU')) key('Enter'); if (edge('B')) key('Escape'); }
@@ -4442,7 +4446,7 @@ const PADUI = (() => {
    else if (ctx === 'title') { if (edge('A') || edge('MENU')) key('Enter'); if (edge('Y')) $('introBtn')?.click(); }
   }
   // the first question of a pop-up gets focus, so A works without moving first
-  if (ctx === 'overlay' && !$('overlay').contains(document.activeElement)) moveFocus(0, 0);
+  if (ctx === 'overlay' && !(S.sel && S.sel.isConnected && S.sel.offsetParent !== null && !S.sel.disabled && $('overlay').contains(S.sel))) { S.sel?.classList.remove('padsel'); S.sel = null; moveFocus(0, 0); }
   S.prev = raw; S.dirPrev = dir;
  }
  S.poll = poll;
